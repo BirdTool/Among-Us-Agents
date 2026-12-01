@@ -113,19 +113,15 @@ namespace AMG.Models.LLM
 
         public bool HasCommands => LlmCommandRegistry.All.Any(c => c.CanBeUsedBy(this));
 
-        protected virtual string GetCommandsInfo(LlmChatService service)
+        protected virtual string GetCommandsInfo(LlmCommandContext ctx)
         {
             var sb = new StringBuilder();
             sb.AppendLine($"Commands. You may send up to {LlmChatService.MaxCommandsPerStep} per reply; they run in order:");
             foreach (var c in LlmCommandRegistry.MeetingCommands.Where(c => c.CanBeUsedBy(this)))
-                sb.AppendLine($"{c.Name} - {(IslessInformation(c) ? c.LessExplanation : c.Explanation)}");
+                sb.AppendLine($"{c.Name} - {c.GetExplanation(ctx)}");
 
             return sb.ToString();
         }
-
-        protected static bool IslessInformation(CommandClass cmd) =>
-            (cmd.ShowType == LlmCommandShowTypeEnum.MeetingLessInformation && Utils.IsMeeting) 
-            || (cmd.ShowType == LlmCommandShowTypeEnum.InGameLessInformation && !Utils.IsMeeting);
 
         protected virtual string GetPlayersInfo(LlmChatService service)
         {
@@ -280,7 +276,7 @@ namespace AMG.Models.LLM
             Add(GetNotesInfo(ctx.Service));
             Add(GetTeamInfo(ctx.Service));
             Add(GetVotingRules(ctx.Service));
-            Add(GetCommandsInfo(ctx.Service));
+            Add(GetCommandsInfo(ctx));
             Add(ResponseFormat);
             if (SeesChat) Add(GetChatInfo(ctx.Service));
 
