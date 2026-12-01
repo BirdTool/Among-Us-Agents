@@ -117,11 +117,15 @@ namespace AMG.Models.LLM
         {
             var sb = new StringBuilder();
             sb.AppendLine($"Commands. You may send up to {LlmChatService.MaxCommandsPerStep} per reply; they run in order:");
-            foreach (var c in LlmCommandRegistry.All.Where(c => c.CanBeUsedBy(this)))
-                sb.AppendLine($"{c.Name} - {c.Explanation}");
+            foreach (var c in LlmCommandRegistry.MeetingCommands.Where(c => c.CanBeUsedBy(this)))
+                sb.AppendLine($"{c.Name} - {(IslessInformation(c) ? c.LessExplanation : c.Explanation)}");
 
             return sb.ToString();
         }
+
+        protected static bool IslessInformation(CommandClass cmd) =>
+            (cmd.ShowType == LlmCommandShowTypeEnum.MeetingLessInformation && Utils.IsMeeting) 
+            || (cmd.ShowType == LlmCommandShowTypeEnum.InGameLessInformation && !Utils.IsMeeting);
 
         protected virtual string GetPlayersInfo(LlmChatService service)
         {

@@ -8,7 +8,8 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
 {
     [LlmCommand.Create(Name = "vote", Type = LlmCommandTypeEnum.Public_Action,
         Explanation = "Vote for an alive player. args: [player, certain]. player: the player id (or the colour), or 253 to skip. A vote is final. Early votes are refused unless you add \"certain\" as the second arg, which is only for when you are 100% sure who the impostor is.",
-        AllowedModels = new[] { typeof(CommunicatorAgent), typeof(AllWorkAgent), typeof(DetectiveAgent) })]
+        AllowedModels = new[] { typeof(CommunicatorAgent), typeof(AllWorkAgent), typeof(DetectiveAgent) },
+        ShowType = LlmCommandShowTypeEnum.MeetingOnly)]
     public class VoteCommand : CommandClass
     {
         public override (bool success, string message) Execute(LlmCommandContext ctx, string[] args)

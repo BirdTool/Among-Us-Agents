@@ -12,6 +12,8 @@ namespace AMG.AI.Services.ChatService.Llm
             public string Name { get; set; }
             public string Explanation { get; set; }
             public LlmCommandTypeEnum Type { get; set; }
+            public LlmCommandShowTypeEnum ShowType { get; set; } = LlmCommandShowTypeEnum.All;
+            public string LessExplanation { get; set; }
 
             // Agent models (classes in Agents/) that may use this command. null or empty = every model.
             public Type[] AllowedModels { get; set; }
@@ -24,6 +26,8 @@ namespace AMG.AI.Services.ChatService.Llm
         public string Explanation { get; internal set; }
         public LlmCommandTypeEnum LlmCommandTypeEnum { get; internal set; }
         public Type[] AllowedModels { get; internal set; } = [];
+        public LlmCommandShowTypeEnum ShowType { get; internal set; } = LlmCommandShowTypeEnum.All;
+        public string LessExplanation { get; internal set; } = null;
 
         public bool CanBeUsedBy(AMG.Models.LLM.LlmDefaultAgentClass agent)
             => AllowedModels == null || AllowedModels.Length == 0 || AllowedModels.Any(t => t.IsInstanceOfType(agent));

@@ -8,7 +8,8 @@ using AMG.Enums.SafeRpcEnums;
 namespace AMG.AI.Services.ChatService.Llm.LlmCommands
 {
     [LlmCommand.Create(Name = "sendChat", Explanation = "Send a message on chat within 0-100 characters, args: message", Type = LlmCommandTypeEnum.Public_Action,
-        AllowedModels = new[] { typeof(CommunicatorAgent), typeof(AllWorkAgent) })]
+        AllowedModels = new[] { typeof(CommunicatorAgent), typeof(AllWorkAgent) },
+        ShowType = LlmCommandShowTypeEnum.MeetingOnly)]
     public class SendChatCommand : CommandClass
     {
         private const int MaxChatLength = 100;
