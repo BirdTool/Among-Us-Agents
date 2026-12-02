@@ -9,7 +9,7 @@ using AmongUs.GameOptions;
 
 namespace AMG.Models.LLMAssistence
 {
-    public class LLMDefaultAssistence(LLMAgentBrain brain) : ILLMAssistence
+    public partial class LLMDefaultAssistence(LLMAgentBrain brain) : ILLMAssistence
     {
         public LLMAgentBrain Brain { get; } = brain;
 
@@ -45,8 +45,14 @@ namespace AMG.Models.LLMAssistence
         public byte? ShiftTarget { get; set; } = null;
         public float ShiftFocus { get; set; } = 0.3f;
 
+        // ---- Actions ----
+        public Func<bool> CurrentAction;
+
         public virtual void Update()
         {
+            if (CurrentAction != null)
+                if (CurrentAction.Invoke())
+                    CurrentAction = null;
             RoleUpdate();
         }
 
