@@ -15,7 +15,8 @@ namespace AMG.Models.LLMAssistence
         AvoidPlayer,
         AvoidRoom,
         FollowPlayer,
-        PatrolRooms
+        PatrolRooms,
+        Observe
     }
 
     public partial class LLMDefaultAssistence
@@ -62,6 +63,10 @@ namespace AMG.Models.LLMAssistence
             var patrolRoomsDecision = CalculatePatrolRoomsDecision();
             if (patrolRoomsDecision != null)
                 candidates.Add((AgentDecisionType.PatrolRooms, patrolRoomsDecision));
+
+            var observeDecision = CalculateObserveDecision();
+            if (observeDecision != null)
+                candidates.Add((AgentDecisionType.Observe, observeDecision));
 
             if (candidates.Count == 0)
                 return null;

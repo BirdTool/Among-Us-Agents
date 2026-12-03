@@ -116,5 +116,34 @@ namespace AMG.Models.LLMAssistence.DecisionsHelper
 
             return score;
         }
+
+        public override float CalculateObserveDecision(LLMAgentBrain brain, LLMDefaultAssistence context, ObserveTarget target)
+        {
+            float score = 0f;
+
+            switch (target.Kind)
+            {
+                case ObserveKind.Player:
+                    if (context.SuspectPlayers.Contains(target.Player.PlayerId))
+                        score += 0.15f;
+                    else if (context.TrustPlayers.Contains(target.Player.PlayerId))
+                        score -= 0.10f;
+                    break;
+
+                case ObserveKind.VisualTask:
+                    if (brain.NearbyPlayersInVision.Any(p => context.SuspectPlayers.Contains(p.PlayerId)))
+                        score += 0.15f;
+                    if (target.Task == TaskTypes.VentCleaning)
+                        score += 0.10f;
+                    break;
+
+                case ObserveKind.Crowd:
+                    if (context.RiskTolerance < 0.4f)
+                        score += 0.10f;
+                    break;
+            }
+
+            return score;
+        }
     }
 }

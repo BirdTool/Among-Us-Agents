@@ -29,5 +29,10 @@ namespace AMG.Models.LLMAssistence.DecisionsHelper
         {
             return 0f;
         }
+
+        public virtual float CalculateObserveDecision(LLMAgentBrain brain, LLMDefaultAssistence context, ObserveTarget target)
+        {
+            return 0f;
+        }
     }
 }

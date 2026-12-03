@@ -73,5 +73,29 @@ namespace AMG.Models.LLMAssistence.DecisionsHelper
 
             return score;
         }
+
+        public override float CalculateObserveDecision(LLMAgentBrain brain, LLMDefaultAssistence context, ObserveTarget target)
+        {
+            float score = 0f;
+
+            switch (target.Kind)
+            {
+                case ObserveKind.Player:
+                    if (context.KillTargets.Any(k => k.playerId == target.Player.PlayerId))
+                        score += 0.20f * context.KillFocus;
+                    break;
+
+                case ObserveKind.VisualTask:
+                    if (!target.Explicit)
+                        score -= 0.10f;
+                    break;
+
+                case ObserveKind.Crowd:
+                    score -= 0.15f; // witnesses
+                    break;
+            }
+
+            return score;
+        }
     }
 }

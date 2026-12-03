@@ -34,6 +34,8 @@ namespace AMG.Models.LLMAssistence
         public List<SystemTypes> PatrolRooms { get => _patrolRooms; set => _patrolRooms = Stamp(TimedSetting.PatrolRooms, value); }
         private List<(SystemTypes room, float priority)> _taskRoomPriority = [];
         public List<(SystemTypes room, float priority)> TaskRoomPriority { get => _taskRoomPriority; set => _taskRoomPriority = Stamp(TimedSetting.TaskRoomPriority, value); }
+        private List<TaskTypes> _observeVisualTasks = [];
+        public List<TaskTypes> ObserveVisualTasks { get => _observeVisualTasks; set => _observeVisualTasks = Stamp(TimedSetting.ObserveVisualTasks, value); }
 
         // ---- Impostor only ----
         public float KillFocus { get; set; } = 0.5f;
@@ -62,7 +64,7 @@ namespace AMG.Models.LLMAssistence
         private enum TimedSetting
         {
             AvoidPlayers, FollowPlayers, ObservePlayers, AvoidRooms, PatrolRooms,
-            TaskRoomPriority, KillTargets, TrackPlayers, ProtectPlayers, ShiftTarget
+            TaskRoomPriority, KillTargets, TrackPlayers, ProtectPlayers, ShiftTarget, ObserveVisualTasks
         }
 
         private static readonly Dictionary<TimedSetting, int> LifetimeInMeetings = new()
@@ -72,6 +74,7 @@ namespace AMG.Models.LLMAssistence
             [TimedSetting.PatrolRooms] = ShortLifetimeMeetings,
             [TimedSetting.KillTargets] = ShortLifetimeMeetings,
             [TimedSetting.ShiftTarget] = ShortLifetimeMeetings,
+            [TimedSetting.ObserveVisualTasks] = ShortLifetimeMeetings,
 
             [TimedSetting.AvoidPlayers] = LongLifetimeMeetings,
             [TimedSetting.AvoidRooms] = LongLifetimeMeetings,
@@ -122,6 +125,7 @@ namespace AMG.Models.LLMAssistence
                 case TimedSetting.TrackPlayers: _trackPlayers = []; break;
                 case TimedSetting.ProtectPlayers: _protectPlayers = []; break;
                 case TimedSetting.ShiftTarget: _shiftTarget = null; break;
+                case TimedSetting.ObserveVisualTasks: _observeVisualTasks = []; break;
             }
         }
 
@@ -133,6 +137,7 @@ namespace AMG.Models.LLMAssistence
             if (CurrentAction != null)
                 if (CurrentAction.Invoke())
                     CurrentAction = null;
+            ObserveTick();
             RoleUpdate();
         }
 
@@ -176,6 +181,7 @@ namespace AMG.Models.LLMAssistence
             KillTargets.Clear();
             PatrolRooms.Clear();
             ShiftTarget = null;
+            ObserveVisualTasks.Clear();
             _setAtRound.Clear();
         }
 

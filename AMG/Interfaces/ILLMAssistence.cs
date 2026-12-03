@@ -20,6 +20,7 @@ namespace AMG.Interfaces
         List<SystemTypes> AvoidRooms { get; set; }
         List<SystemTypes> PatrolRooms { get; set; } // goes there and stays around
         List<(SystemTypes room, float priority)> TaskRoomPriority { get; set; }
+        List<TaskTypes> ObserveVisualTasks { get; set; } // visual tasks (scan, asteroids, trash, shields, vent cleaning) to go and watch
 
         // ---- Impostor only ----
         float KillFocus { get; set; }

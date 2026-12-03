@@ -97,7 +97,7 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
             sb.AppendLine("- room list: comma-separated room names without spaces (e.g. Electrical,UpperEngine,o2), or 'none'.");
             sb.AppendLine("- weighted room list: 'Room:priority' (priority 0.0-1.0), or 'none'. e.g. taskRoomPriority=Admin:0.9,Storage:0.4");
             sb.AppendLine();
-            sb.AppendLine($"Lists and targets expire as meetings go by: followPlayers, observePlayers, patrolRooms, killTargets and shiftTarget last until the next meeting; avoidPlayers, avoidRooms, taskRoomPriority, trackPlayers and protectPlayers last {LLMDefaultAssistence.LongLifetimeMeetings} meetings. Send them again to renew. Numbers, suspectPlayers, trustPlayers and ventUsage stay until you change them.");
+            sb.AppendLine($"Lists and targets expire as meetings go by: followPlayers, observePlayers, patrolRooms, observeVisualTasks, killTargets and shiftTarget last until the next meeting; avoidPlayers, avoidRooms, taskRoomPriority, trackPlayers and protectPlayers last {LLMDefaultAssistence.LongLifetimeMeetings} meetings. Send them again to renew. Numbers, suspectPlayers, trustPlayers and ventUsage stay until you change them.");
             sb.AppendLine();
             sb.AppendLine("Available parameters:");
 
@@ -115,6 +115,7 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
             sb.AppendLine($"- avoidRooms (room list, current={FormatRoomList(a.AvoidRooms)}): Rooms to avoid entering.");
             sb.AppendLine($"- patrolRooms (room list, current={FormatRoomList(a.PatrolRooms)}): Rooms to patrol and linger around.");
             sb.AppendLine($"- taskRoomPriority (weighted room list, current={FormatWeightedRoomList(a.TaskRoomPriority)}): Preferred rooms for doing tasks.");
+            sb.AppendLine($"- observeVisualTasks (visual task list, current={FormatTaskList(a.ObserveVisualTasks)}): Go and watch these visual tasks (scan, asteroids, trash, shields, vent), e.g. when someone calls everybody to see one. Ignored if the map does not have it or, for asteroids/trash/shields, if visual tasks are off. e.g. observeVisualTasks=scan,vent");
 
             // ---- Impostor only ----
             if (isImpostor)
@@ -252,6 +253,12 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
                     if (!TryParseWeightedRoomList(value, out var taskRoomPriority)) return InvalidValue(key, value, out message);
                     a.TaskRoomPriority = taskRoomPriority;
                     message = $"taskRoomPriority=[{FormatWeightedRoomList(taskRoomPriority)}].";
+                    return true;
+
+                case "observevisualtasks":
+                    if (!TryParseVisualTaskList(value, out var observeTasks)) return InvalidValue(key, value, out message);
+                    a.ObserveVisualTasks = observeTasks;
+                    message = $"observeVisualTasks=[{FormatTaskList(observeTasks)}].";
                     return true;
 
                 // ---- Impostor only ----
@@ -427,6 +434,21 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
             return true;
         }
 
+        private static bool TryParseVisualTaskList(string input, out List<TaskTypes> result)
+        {
+            result = [];
+            if (IsClearKeyword(input)) return true;
+
+            foreach (var part in input.Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (!LLMDefaultAssistence.TryParseVisualTask(part, out var task))
+                    return false;
+                if (!result.Contains(task))
+                    result.Add(task);
+            }
+            return true;
+        }
+
         private static bool TryParseWeightedRoomList(string input, out List<(SystemTypes room, float priority)> result)
         {
             result = [];
@@ -467,6 +489,9 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
 
         private static string FormatWeightedPlayerList(List<(byte playerId, float priority)> list) =>
             list == null || list.Count == 0 ? "none" : string.Join(",", list.Select(x => $"{x.playerId}:{x.priority:0.##}"));
+
+        private static string FormatTaskList(List<TaskTypes> list) =>
+            list == null || list.Count == 0 ? "none" : string.Join(",", list);
 
         private static string FormatRoomList(List<SystemTypes> list) =>
             list == null || list.Count == 0 ? "none" : string.Join(",", list);

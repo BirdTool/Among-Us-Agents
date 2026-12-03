@@ -60,6 +60,8 @@ namespace AMG.AI.Mind.LLMAgentBrain
                 player.Player.GetTruePosition());
         }
 
+        public void AddObservation(string text, Vector2 position) => RegisterTimelineEvent(text, position);
+
         private void RegisterTimelineEvent(string txt, Vector2 position)
             => _timeline.Add((Utils.Round.CurrentRoundNumber, new LlmTimeline(txt, position, Vector2Position)));
     }
