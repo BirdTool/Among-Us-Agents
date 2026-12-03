@@ -9,9 +9,9 @@ using AmongUs.GameOptions;
 
 namespace AMG.Models.LLMAssistence
 {
-    public partial class LLMDefaultAssistence(LLMAgentBrain brain) : ILLMAssistence
+    public partial class LLMDefaultAssistence(LLMAgentBrain __brain) : ILLMAssistence
     {
-        public LLMAgentBrain Brain { get; } = brain;
+        public LLMAgentBrain Brain { get; } = __brain;
 
         // ---- Any role ----
         public float TaskFocus { get; set; } = 0.5f;
