@@ -1,3 +1,4 @@
+using System.Linq;
 using AMG.AI.Mind.LLMAgentBrain;
 using AMG.Utilities;
 using UnityEngine;
@@ -44,7 +45,75 @@ namespace AMG.Models.LLMAssistence.DecisionsHelper
             {
                 score += 0.2f;
             }
-            
+
+            return score;
+        }
+
+        public override float CalculateAvoidPlayerDecision(LLMAgentBrain brain, LLMDefaultAssistence context, AMGPlayerData threat)
+        {
+            float score = 0f;
+            var peopleNearby = brain.NearbyPlayersInVision;
+
+            int safeBystanders = peopleNearby.Count(p =>
+                p.PlayerId != threat.PlayerId &&
+                !context.AvoidPlayers.Contains(p.PlayerId) &&
+                !context.SuspectPlayers.Contains(p.PlayerId));
+
+            if (safeBystanders == 0)
+            {
+                score += 0.25f;
+            }
+            else if (safeBystanders >= 2)
+            {
+                score -= 0.2f;
+            }
+
+            return score;
+        }
+
+        public override float CalculateAvoidRoomDecision(LLMAgentBrain brain, LLMDefaultAssistence context, SystemTypes currentRoom)
+        {
+            float score = 0f;
+
+            if (brain.NearbyPlayersInVision.Count == 0)
+            {
+                score += 0.15f;
+            }
+
+            return score;
+        }
+
+        public override float CalculateFollowPlayerDecision(LLMAgentBrain brain, LLMDefaultAssistence context, AMGPlayerData target)
+        {
+            float score = 0f;
+
+            bool threatNearby = brain.NearbyPlayersInVision.Any(p =>
+                context.AvoidPlayers.Contains(p.PlayerId) || context.SuspectPlayers.Contains(p.PlayerId));
+
+            if (threatNearby && context.TrustPlayers.Contains(target.PlayerId))
+            {
+                score += 0.25f;
+            }
+
+            bool allTasksDone = brain.ArtificialTasks != null && brain.ArtificialTasks.All(t => t.IsCompleted);
+            if (allTasksDone)
+            {
+                score += 0.15f;
+            }
+
+            return score;
+        }
+
+        public override float CalculatePatrolRoomsDecision(LLMAgentBrain brain, LLMDefaultAssistence context, SystemTypes targetRoom)
+        {
+            float score = 0f;
+
+            bool allTasksDone = brain.ArtificialTasks != null && brain.ArtificialTasks.All(t => t.IsCompleted);
+            if (allTasksDone)
+            {
+                score += 0.30f;
+            }
+
             return score;
         }
     }
