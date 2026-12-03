@@ -5,6 +5,7 @@ using AMG.Enums.LLMEnums;
 using AMG.Interfaces;
 using AMG.Models.LLMAssistence.Crewmate;
 using AMG.Models.LLMAssistence.Impostor;
+using AMG.Utilities;
 using AmongUs.GameOptions;
 
 namespace AMG.Models.LLMAssistence
@@ -19,18 +20,25 @@ namespace AMG.Models.LLMAssistence
         public float RiskTolerance { get; set; } = 0.5f;
         public float ExploreFocus { get; set; } = 0.3f;
         public float ButtonFocus { get; set; } = 0.2f;
-        public List<byte> AvoidPlayers { get; set; } = [];
-        public List<(byte playerId, float priority)> FollowPlayers { get; set; } = [];
-        public List<(byte playerId, float priority)> ObservePlayers { get; set; } = [];
+        private List<byte> _avoidPlayers = [];
+        public List<byte> AvoidPlayers { get => _avoidPlayers; set => _avoidPlayers = Stamp(TimedSetting.AvoidPlayers, value); }
+        private List<(byte playerId, float priority)> _followPlayers = [];
+        public List<(byte playerId, float priority)> FollowPlayers { get => _followPlayers; set => _followPlayers = Stamp(TimedSetting.FollowPlayers, value); }
+        private List<(byte playerId, float priority)> _observePlayers = [];
+        public List<(byte playerId, float priority)> ObservePlayers { get => _observePlayers; set => _observePlayers = Stamp(TimedSetting.ObservePlayers, value); }
         public List<byte> SuspectPlayers { get; set; } = [];
         public List<byte> TrustPlayers { get; set; } = [];
-        public List<SystemTypes> AvoidRooms { get; set; } = [];
-        public List<SystemTypes> PatrolRooms { get; set; } = [];
-        public List<(SystemTypes room, float priority)> TaskRoomPriority { get; set; } = [];
+        private List<SystemTypes> _avoidRooms = [];
+        public List<SystemTypes> AvoidRooms { get => _avoidRooms; set => _avoidRooms = Stamp(TimedSetting.AvoidRooms, value); }
+        private List<SystemTypes> _patrolRooms = [];
+        public List<SystemTypes> PatrolRooms { get => _patrolRooms; set => _patrolRooms = Stamp(TimedSetting.PatrolRooms, value); }
+        private List<(SystemTypes room, float priority)> _taskRoomPriority = [];
+        public List<(SystemTypes room, float priority)> TaskRoomPriority { get => _taskRoomPriority; set => _taskRoomPriority = Stamp(TimedSetting.TaskRoomPriority, value); }
 
         // ---- Impostor only ----
         public float KillFocus { get; set; } = 0.5f;
-        public List<(byte playerId, float priority)> KillTargets { get; set; } = [];
+        private List<(byte playerId, float priority)> _killTargets = [];
+        public List<(byte playerId, float priority)> KillTargets { get => _killTargets; set => _killTargets = Stamp(TimedSetting.KillTargets, value); }
         public int KillWitnessTolerance { get; set; } = 0;
         public float FakeTaskFocus { get; set; } = 0.5f;
         public float SabotageFocus { get; set; } = 0.3f;
@@ -39,11 +47,83 @@ namespace AMG.Models.LLMAssistence
         public float StickWithPartner { get; set; } = 0.3f;
 
         // ---- Specific roles ----
-        public List<(byte playerId, float priority)> TrackPlayers { get; set; } = [];
-        public List<(byte playerId, float priority)> ProtectPlayers { get; set; } = [];
+        private List<(byte playerId, float priority)> _trackPlayers = [];
+        public List<(byte playerId, float priority)> TrackPlayers { get => _trackPlayers; set => _trackPlayers = Stamp(TimedSetting.TrackPlayers, value); }
+        private List<(byte playerId, float priority)> _protectPlayers = [];
+        public List<(byte playerId, float priority)> ProtectPlayers { get => _protectPlayers; set => _protectPlayers = Stamp(TimedSetting.ProtectPlayers, value); }
         public float VitalsCheckInterval { get; set; } = 30f;
-        public byte? ShiftTarget { get; set; } = null;
+        private byte? _shiftTarget = null;
+        public byte? ShiftTarget { get => _shiftTarget; set => _shiftTarget = Stamp(TimedSetting.ShiftTarget, value); }
         public float ShiftFocus { get; set; } = 0.3f;
+
+        public const int ShortLifetimeMeetings = 1;
+        public const int LongLifetimeMeetings = 3;
+
+        private enum TimedSetting
+        {
+            AvoidPlayers, FollowPlayers, ObservePlayers, AvoidRooms, PatrolRooms,
+            TaskRoomPriority, KillTargets, TrackPlayers, ProtectPlayers, ShiftTarget
+        }
+
+        private static readonly Dictionary<TimedSetting, int> LifetimeInMeetings = new()
+        {
+            [TimedSetting.FollowPlayers] = ShortLifetimeMeetings,
+            [TimedSetting.ObservePlayers] = ShortLifetimeMeetings,
+            [TimedSetting.PatrolRooms] = ShortLifetimeMeetings,
+            [TimedSetting.KillTargets] = ShortLifetimeMeetings,
+            [TimedSetting.ShiftTarget] = ShortLifetimeMeetings,
+
+            [TimedSetting.AvoidPlayers] = LongLifetimeMeetings,
+            [TimedSetting.AvoidRooms] = LongLifetimeMeetings,
+            [TimedSetting.TaskRoomPriority] = LongLifetimeMeetings,
+            [TimedSetting.TrackPlayers] = LongLifetimeMeetings,
+            [TimedSetting.ProtectPlayers] = LongLifetimeMeetings,
+        };
+
+        // Round number in which each setting was last set (a new round starts at every meeting).
+        private readonly Dictionary<TimedSetting, int> _setAtRound = [];
+
+        private T Stamp<T>(TimedSetting setting, T value)
+        {
+            _setAtRound[setting] = Utils.Round.CurrentRoundNumber;
+            return value;
+        }
+
+        // Called right after the new round of a meeting is created.
+        public virtual void OnMeetingStarted()
+        {
+            int round = Utils.Round.CurrentRoundNumber;
+
+            foreach (var (setting, lifetime) in LifetimeInMeetings)
+            {
+                if (!_setAtRound.TryGetValue(setting, out int setAt)) continue;
+
+                int age = round - setAt;
+                // age < 0: the stamp comes from a previous match (round numbers restart).
+                if (age >= 0 && age < lifetime) continue;
+
+                ClearSetting(setting);
+                _setAtRound.Remove(setting);
+            }
+        }
+
+        // Writes the backing fields, not the properties, so clearing does not renew the stamp.
+        private void ClearSetting(TimedSetting setting)
+        {
+            switch (setting)
+            {
+                case TimedSetting.AvoidPlayers: _avoidPlayers = []; break;
+                case TimedSetting.FollowPlayers: _followPlayers = []; break;
+                case TimedSetting.ObservePlayers: _observePlayers = []; break;
+                case TimedSetting.AvoidRooms: _avoidRooms = []; break;
+                case TimedSetting.PatrolRooms: _patrolRooms = []; break;
+                case TimedSetting.TaskRoomPriority: _taskRoomPriority = []; break;
+                case TimedSetting.KillTargets: _killTargets = []; break;
+                case TimedSetting.TrackPlayers: _trackPlayers = []; break;
+                case TimedSetting.ProtectPlayers: _protectPlayers = []; break;
+                case TimedSetting.ShiftTarget: _shiftTarget = null; break;
+            }
+        }
 
         // ---- Actions ----
         public Func<bool> CurrentAction;
@@ -96,6 +176,7 @@ namespace AMG.Models.LLMAssistence
             KillTargets.Clear();
             PatrolRooms.Clear();
             ShiftTarget = null;
+            _setAtRound.Clear();
         }
 
         public virtual string Guidance(IGuidance guidance)

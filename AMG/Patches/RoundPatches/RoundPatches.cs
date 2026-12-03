@@ -77,6 +77,10 @@ namespace AMG.Patches.RoundPatches
                 brain.SetState(Enums.AgentEnums.AgentState.OnMeeting);
             }
 
+            // the behaviour the LLM chose fades out as the meetings go by
+            foreach (var brain in Utils.GetAllLlmAgentBrain())
+                brain.Assistence?.OnMeetingStarted();
+
             MeetingTranscriptService.AddNewMeetingData();
         }
 

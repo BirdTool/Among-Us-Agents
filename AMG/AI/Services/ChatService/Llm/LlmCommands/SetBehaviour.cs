@@ -6,6 +6,7 @@ using System.Text;
 using AMG.AI.Services.ChatService.Llm.Agents;
 using AMG.Enums.LLMEnums;
 using AMG.Interfaces;
+using AMG.Models.LLMAssistence;
 using AMG.Utilities;
 using AmongUs.GameOptions;
 
@@ -95,6 +96,8 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
             sb.AppendLine("- weighted player list: 'playerId:priority' (priority 0.0-1.0, defaults to 1.0), or 'none'. e.g. followPlayers=2:0.9,5:0.5");
             sb.AppendLine("- room list: comma-separated room names without spaces (e.g. Electrical,UpperEngine,o2), or 'none'.");
             sb.AppendLine("- weighted room list: 'Room:priority' (priority 0.0-1.0), or 'none'. e.g. taskRoomPriority=Admin:0.9,Storage:0.4");
+            sb.AppendLine();
+            sb.AppendLine($"Lists and targets expire as meetings go by: followPlayers, observePlayers, patrolRooms, killTargets and shiftTarget last until the next meeting; avoidPlayers, avoidRooms, taskRoomPriority, trackPlayers and protectPlayers last {LLMDefaultAssistence.LongLifetimeMeetings} meetings. Send them again to renew. Numbers, suspectPlayers, trustPlayers and ventUsage stay until you change them.");
             sb.AppendLine();
             sb.AppendLine("Available parameters:");
 

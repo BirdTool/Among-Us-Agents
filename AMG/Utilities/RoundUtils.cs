@@ -8,7 +8,7 @@ namespace AMG.Utilities
     {
         public static class Round
         {
-            private static readonly List<GameRound> Rounds = new();
+            private static readonly List<GameRound> Rounds = [];
 
             public static GameRound CurrentRound => Rounds.Count > 0 ? Rounds.Last() : null;
             public static List<RoundDeadBody> CurrentRoundDeadBodies => CurrentRound?.Bodies;

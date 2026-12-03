@@ -43,6 +43,7 @@ namespace AMG.Interfaces
         void Update();
         void ClampValues();
         void ResetRoundSettings();
+        void OnMeetingStarted(); // expires the settings that outlived their number of meetings
         string Guidance(IGuidance guidance);
     }
 }
