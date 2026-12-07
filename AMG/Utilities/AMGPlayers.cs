@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using AmongUs.GameOptions;
+using UnityEngine;
 
 namespace AMG.Utilities
 {
@@ -141,6 +142,9 @@ namespace AMG.Utilities
         public bool Left => Data == null || Data.Disconnected;
         public bool IsAlive => Data != null && !Data.IsDead && !Data.Disconnected;
         public bool IsDead => Data != null && Data.IsDead;
+
+        public Vector2? Vector2Position => Player?.GetTruePosition();
+        public Vector2 Vector2PosNotNull => Player.GetTruePosition();
 
         public bool HasBeenEjected { get; set; } = false;
         public int? EjectedInMeeting { get; set; }

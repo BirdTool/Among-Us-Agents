@@ -74,9 +74,8 @@ namespace AMG.Models.LLMAssistence
             }
 
             CurrentAvoidPlayer = worstThreat;
-
             float finalScore = Mathf.Clamp(highestThreatScore, 0f, 1f);
-            return new LlmCalculatedDecision(() => true, finalScore);
+            return new LlmCalculatedDecision(() => AvoidPlayerAction(worstThreat), finalScore);
         }
     }
 }
