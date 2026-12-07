@@ -101,6 +101,7 @@ namespace AMG.AI.Mind.StructuredAgentBrain
 
         void Update()
         {
+            if (Data.GlobalVariables.IsStopped) return;
             if (Agent == null || Agent.MyPhysics?.body == null) return;
             if (Utils.IsLobby) return; // Keep the agent of calculating on lobby
             if (HoldForIntro()) return;

@@ -21,6 +21,7 @@ namespace AMG.AI.Mind.MapTrackerBrain
 
         void Update()
         {
+            if (Data.GlobalVariables.IsStopped) return;
             if (CurrentPath != null && CurrentPath.Count > 0)
                 currentState = TrackerBrainStates.Navigating;
             else

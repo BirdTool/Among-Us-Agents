@@ -24,6 +24,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
 
         void Update()
         {
+            if (Data.GlobalVariables.IsStopped) return;
             Assistence ??= LLMDefaultAssistence.GetAssistenceByRole(this);
             CheckCurrentTask();
             if (HasPath && !_doingTask)
