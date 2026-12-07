@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Linq;
 using AMG.Utilities;
 using AMG.Utilities.MapUtils.TasksUtils;
@@ -54,9 +52,8 @@ namespace AMG.Models.LLMAssistence
             }
 
             CurrentTargetTask = bestTask;
-
             float finalScore = Mathf.Clamp(bestTaskScore, 0f, 1f);
-            return new LlmCalculatedDecision(() => true, finalScore);
+            return new LlmCalculatedDecision(() => DoTaskAction(bestTask), finalScore);
         }
 
         private float EvaluateSingleTask(ArtificialTask task, Vector2 pos, SystemTypes currentRoom, float baseFocus)

@@ -72,9 +72,13 @@ namespace AMG.Models.LLMAssistence
                 return null;
 
             var (type, decision) = candidates.OrderByDescending(c => c.decision.Score).First();
+            
 
             if (type != _currentDecisionType)
             {
+                if (_currentDecisionType == AgentDecisionType.DoTask)
+                    ResetTaskActionState();
+
                 _currentDecisionType = type;
                 _lastDecisionChangeTime = Time.time;
             }

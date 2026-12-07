@@ -10,7 +10,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
 {
     public partial class LLMAgentBrain(IntPtr ptr) : AgentController(ptr)
     {
-        private ArtificialTask CurrentTask;
+        public ArtificialTask CurrentTask;
         public ILLMAssistence Assistence { get; private set; }
 
         private bool _doingTask = false;
@@ -51,15 +51,40 @@ namespace AMG.AI.Mind.LLMAgentBrain
             Assistence?.Update();
         }
 
+        public void CancelCurrentTask()
+        {
+            if (!AITasks.TryGetValue(CurrentTask, out var aiTask))
+            {
+                aiTask.Cancel();
+            }
+            CurrentTask = null;
+            _doingTask = false;
+        }
+
         private void CheckCurrentTask()
         {
-            if (CurrentTask == null || CurrentTask.IsCompleted ||
+            if (CurrentTask == null)
+            {
+                _doingTask = false;
+                return;
+            }
+
+            if (CurrentTask.IsCompleted ||
+                Agent?.myTasks == null ||
                 !Agent.myTasks.ToArray().Any(p => p.Id == CurrentTask.Id))
             {
                 AITasks.Remove(CurrentTask);
                 CurrentTask = null;
                 _doingTask = false;
             }
+        }
+
+        public Func<bool> StartTask(ArtificialTask task)
+        {
+            CurrentTask = task;
+            _doingTask = true;
+            ResetPath();
+            return () => CurrentTask == null;
         }
 
         private void ProcessPath()

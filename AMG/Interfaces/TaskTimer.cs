@@ -24,6 +24,11 @@ namespace AMG.Interfaces
             return IsReady;
         }
 
+        public void Cancel()
+        {
+            Timer = float.MaxValue;
+        }
+
         public void StartTimer()
         {
             Timer = Time.time + Utils.GetDisturbTime(RegularTimeToFinishTheStep, TimeDisturb);
