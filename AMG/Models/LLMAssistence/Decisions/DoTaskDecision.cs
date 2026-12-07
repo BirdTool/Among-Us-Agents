@@ -49,6 +49,12 @@ namespace AMG.Models.LLMAssistence
                 {
                     bestTaskScore += CurrentDecisionWeigh * 0.5f;
                 }
+
+                if (Brain.IsDoingTask)
+                {
+                    if (Brain.CurrentTask.Id == CurrentTargetTask.Id) bestTaskScore += 0.2f;
+                    else bestTaskScore -= 0.35f;
+                }
             }
 
             CurrentTargetTask = bestTask;

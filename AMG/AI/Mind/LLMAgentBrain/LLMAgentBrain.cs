@@ -87,6 +87,8 @@ namespace AMG.AI.Mind.LLMAgentBrain
             return () => CurrentTask == null;
         }
 
+        public bool IsDoingTask => _doingTask;
+
         private void ProcessPath()
         {
             bool? hasReachedDestination = ProcessPathMovement();
