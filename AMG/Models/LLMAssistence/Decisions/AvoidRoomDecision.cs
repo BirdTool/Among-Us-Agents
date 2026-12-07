@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 namespace AMG.Models.LLMAssistence
@@ -13,25 +14,43 @@ namespace AMG.Models.LLMAssistence
             }
 
             var currentRoom = Brain.WaypointPosition.Room;
-            if (!AvoidRooms.Contains(currentRoom))
+
+            if (AvoidRooms.Contains(currentRoom))
             {
-                CurrentAvoidRoom = null;
-                return null;
+                float score = Mathf.Lerp(0.90f, 0.65f, RiskTolerance);
+                score += DecisionsHelper.CalculateAvoidRoomDecision(Brain, this, currentRoom);
+
+                if (_currentDecisionType == AgentDecisionType.AvoidRoom)
+                    score += CurrentDecisionWeigh;
+
+                CurrentAvoidRoom = currentRoom;
+                return new LlmCalculatedDecision(() => AvoidRoomAction(currentRoom), Mathf.Clamp(score, 0f, 1f));
             }
 
-            float score = Mathf.Lerp(0.90f, 0.65f, RiskTolerance);
-
-            score += DecisionsHelper.CalculateAvoidRoomDecision(Brain, this, currentRoom);
-
-            if (_currentDecisionType == AgentDecisionType.AvoidRoom)
+            if (Brain.HasPath && Brain.CurrentPath != null)
             {
-                score += CurrentDecisionWeigh;
+                var pathList = Brain.CurrentPath.ToList();
+                var dest = pathList.LastOrDefault();
+
+                if (dest != null && dest != _unavoidablePathDestination)
+                {
+                    var roomInPath = pathList
+                        .Select(w => w.Room)
+                        .FirstOrDefault(r => r != SystemTypes.Hallway && AvoidRooms.Contains(r));
+
+                    if (roomInPath != default && AvoidRooms.Contains(roomInPath))
+                    {
+                        float score = Mathf.Lerp(0.80f, 0.55f, RiskTolerance);
+                        score += DecisionsHelper.CalculateAvoidRoomDecision(Brain, this, roomInPath);
+
+                        CurrentAvoidRoom = roomInPath;
+                        return new LlmCalculatedDecision(() => AvoidRoomAction(roomInPath), Mathf.Clamp(score, 0f, 1f));
+                    }
+                }
             }
 
-            CurrentAvoidRoom = currentRoom;
-
-            float finalScore = Mathf.Clamp(score, 0f, 1f);
-            return new LlmCalculatedDecision(() => true, finalScore);
+            CurrentAvoidRoom = null;
+            return null;
         }
     }
 }

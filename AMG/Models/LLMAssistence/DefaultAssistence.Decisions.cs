@@ -76,10 +76,15 @@ namespace AMG.Models.LLMAssistence
 
             if (type != _currentDecisionType)
             {
-                if (_currentDecisionType == AgentDecisionType.DoTask)
-                    ResetTaskActionState();
-                else if (_currentDecisionType == AgentDecisionType.AvoidPlayer)
-                    ResetAvoidPlayerState();
+                Action reset = _currentDecisionType switch
+                {
+                    AgentDecisionType.DoTask => ResetTaskActionState,
+                    AgentDecisionType.AvoidPlayer => ResetAvoidPlayerState,
+                    AgentDecisionType.AvoidRoom => ResetAvoidRoomState,
+                    _ => null
+                };
+                
+                reset?.Invoke();
 
                 _currentDecisionType = type;
                 _lastDecisionChangeTime = Time.time;
