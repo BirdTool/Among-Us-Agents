@@ -134,11 +134,36 @@ namespace AMG.Models.LLMAssistence
 
         public virtual void Update()
         {
-            if (CurrentAction != null)
-                if (CurrentAction.Invoke())
-                    CurrentAction = null;
-            ObserveTick();
-            RoleUpdate();
+            try
+            {
+                if (CurrentAction != null)
+                {
+                    try
+                    {
+                        if (CurrentAction.Invoke())
+                            CurrentAction = null;
+                    }
+                    catch (Exception ex)
+                    {
+                        LogManager.LogError($"[LLM-Assistence] [CurrentAction Update]: {ex.Message} | StackTrace: {ex.StackTrace}");
+                        CurrentAction = null;
+                    }
+
+                }
+                ObserveTick();
+                RoleUpdate();
+
+                var result = CalculateDecision();
+                if (result.Type != _currentDecisionType)
+                {
+                    _currentDecisionType = result.Type;
+                    CurrentAction = result.Decision;
+                }
+            }
+            catch (Exception ex)
+            {
+                LogManager.LogError($"[LLM-Assistence] [Update]: {ex.Message} | StackTrace: {ex.StackTrace}");
+            }
         }
 
         protected virtual void RoleUpdate() {  }

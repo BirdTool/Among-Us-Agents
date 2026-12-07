@@ -6,7 +6,7 @@ namespace AMG.Models.LLMAssistence
 {
     public partial class LLMDefaultAssistence
     {
-        private LlmCalculatedDecision CalculatePatrolRoomsDecision()
+        protected virtual LlmCalculatedDecision CalculatePatrolRoomsDecision()
         {
             bool hasExplicitPatrol = PatrolRooms != null && PatrolRooms.Count > 0;
             if (!hasExplicitPatrol && ExploreFocus <= 0.1f)
@@ -99,10 +99,10 @@ namespace AMG.Models.LLMAssistence
             }
 
             float finalScore = Mathf.Clamp(bestScore, 0f, 1f);
-            return new LlmCalculatedDecision(() => true, finalScore);
+            return new LlmCalculatedDecision(AgentDecisionType.PatrolRooms, () => true, finalScore);
         }
 
-        private static bool TryGetRoomPosition(SystemTypes room, out Vector2 position)
+        protected virtual bool TryGetRoomPosition(SystemTypes room, out Vector2 position)
         {
             position = Vector2.zero;
             if (ShipStatus.Instance == null || !ShipStatus.Instance.FastRooms.TryGetValue(room, out var plainRoom) || plainRoom == null)

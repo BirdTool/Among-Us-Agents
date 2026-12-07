@@ -7,7 +7,7 @@ namespace AMG.Models.LLMAssistence
 {
     public partial class LLMDefaultAssistence
     {
-        private LlmCalculatedDecision CalculateFollowPlayerDecision()
+        protected virtual LlmCalculatedDecision CalculateFollowPlayerDecision()
         {
             var alivePlayers = AMGPlayers.AlivePlayers;
             if (alivePlayers == null || alivePlayers.Count == 0)
@@ -128,9 +128,10 @@ namespace AMG.Models.LLMAssistence
             }
 
             CurrentFollowPlayer = bestTarget;
+            float playerPriority = FollowPlayers.First(p => p.playerId == CurrentFollowPlayer.PlayerId).priority;
 
             float finalScore = Mathf.Clamp(bestScore, 0f, 1f);
-            return new LlmCalculatedDecision(() => true, finalScore);
+            return new LlmCalculatedDecision(AgentDecisionType.FollowPlayer, () => FollowPlayerAction(bestTarget, playerPriority), finalScore);
         }
     }
 }

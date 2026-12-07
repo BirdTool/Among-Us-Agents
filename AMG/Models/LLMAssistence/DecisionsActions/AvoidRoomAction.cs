@@ -8,12 +8,12 @@ namespace AMG.Models.LLMAssistence
 {
     public partial class LLMDefaultAssistence
     {
-        private bool _isLeavingAvoidedRoom = false;
-        private SystemTypes? _avoidingRoom = null;
-        private float _nextAvoidRoomRepathTime = 0f;
-        private Waypoint _unavoidablePathDestination = null;
+        protected bool _isLeavingAvoidedRoom = false;
+        protected SystemTypes? _avoidingRoom = null;
+        protected float _nextAvoidRoomRepathTime = 0f;
+        protected Waypoint _unavoidablePathDestination = null;
 
-        private void ResetAvoidRoomState()
+        protected void ResetAvoidRoomState()
         {
             _isLeavingAvoidedRoom = false;
             _avoidingRoom = null;
@@ -21,7 +21,7 @@ namespace AMG.Models.LLMAssistence
             _unavoidablePathDestination = null;
         }
 
-        private bool AvoidRoomAction(SystemTypes room)
+        protected virtual bool AvoidRoomAction(SystemTypes room)
         {
             if (room == SystemTypes.Hallway)
             {

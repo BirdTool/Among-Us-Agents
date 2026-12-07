@@ -8,18 +8,18 @@ namespace AMG.Models.LLMAssistence
 {
     public partial class LLMDefaultAssistence
     {
-        private bool _isAvoidingPlayer = false;
-        private byte? _avoidingPlayerId = null;
-        private float _nextAvoidRepathTime = 0f;
+        protected bool _isAvoidingPlayer = false;
+        protected byte? _avoidingPlayerId = null;
+        protected float _nextAvoidRepathTime = 0f;
 
-        private void ResetAvoidPlayerState()
+        protected void ResetAvoidPlayerState()
         {
             _isAvoidingPlayer = false;
             _avoidingPlayerId = null;
             _nextAvoidRepathTime = 0f;
         }
 
-        private bool AvoidPlayerAction(AMGPlayerData player)
+        protected virtual bool AvoidPlayerAction(AMGPlayerData player)
         {
             if (player == null || !player.IsAlive || player.Player == null)
             {

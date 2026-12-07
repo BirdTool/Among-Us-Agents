@@ -408,14 +408,14 @@ namespace AMG.Models.LLMAssistence
             Brain.AddObservation(text, position);
         }
 
-        private static string DescribePlayer(byte playerId)
+        protected static string DescribePlayer(byte playerId)
         {
             var data = AMGPlayers.GetPlayer(playerId);
             return data == null ? $"player {playerId}" : $"{data.PlayerName} ({data.PlayerColour})";
         }
 
         // ---- Decision ----
-        private LlmCalculatedDecision CalculateObserveDecision()
+        protected virtual LlmCalculatedDecision CalculateObserveDecision()
         {
             var candidates = new List<(ObserveTarget target, float score)>();
             AddObservePlayerCandidates(candidates);
@@ -441,7 +441,7 @@ namespace AMG.Models.LLMAssistence
             }
 
             CurrentObserveTarget = target;
-            return new LlmCalculatedDecision(() => true, Mathf.Clamp(score, 0f, 1f));
+            return new LlmCalculatedDecision(AgentDecisionType.Observe, () => true, Mathf.Clamp(score, 0f, 1f));
         }
 
         // Only players already in sight: the agent never goes looking for them.

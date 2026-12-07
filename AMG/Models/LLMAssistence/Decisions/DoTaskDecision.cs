@@ -7,7 +7,7 @@ namespace AMG.Models.LLMAssistence
 {
     public partial class LLMDefaultAssistence
     {
-        private LlmCalculatedDecision CalculateDoTaskDecision()
+        protected virtual LlmCalculatedDecision CalculateDoTaskDecision()
         {
             var uncompletedTasks = Brain.ArtificialTasks?.Where(t => !t.IsCompleted).ToList();
             if (uncompletedTasks == null || uncompletedTasks.Count == 0)
@@ -59,10 +59,10 @@ namespace AMG.Models.LLMAssistence
 
             CurrentTargetTask = bestTask;
             float finalScore = Mathf.Clamp(bestTaskScore, 0f, 1f);
-            return new LlmCalculatedDecision(() => DoTaskAction(bestTask), finalScore);
+            return new LlmCalculatedDecision(AgentDecisionType.DoTask, () => DoTaskAction(bestTask), finalScore);
         }
 
-        private float EvaluateSingleTask(ArtificialTask task, Vector2 pos, SystemTypes currentRoom, float baseFocus)
+        protected virtual float EvaluateSingleTask(ArtificialTask task, Vector2 pos, SystemTypes currentRoom, float baseFocus)
         {
             var taskPos = task.GetCurrentStepTaskPosition();
             var taskRoom = taskPos.Position.GetClosestNode().Room;

@@ -4,6 +4,7 @@ using System.Linq;
 using AMG.Models.LLMAssistence.DecisionsHelper;
 using AMG.Utilities;
 using AMG.Utilities.MapUtils.TasksUtils;
+using MonoMod.Utils;
 using UnityEngine;
 
 namespace AMG.Models.LLMAssistence
@@ -40,31 +41,42 @@ namespace AMG.Models.LLMAssistence
 
         private float _patrolRoomSelectedTime = -999f;
 
+        private LlmCalculatedDecision TryCalculateDecision(Func<LlmCalculatedDecision> func)
+        {
+            try { return func(); }
+            catch (Exception e) 
+            {
+                LogManager.LogError($"[LLM-Assistence]: Error calculating decision: {e.Message}");
+                e.LogDetailed("[LLM-Assistence]: ");
+                return null;
+            }
+        }
+
         public LlmCalculatedDecision CalculateDecision()
         {
             var candidates = new List<(AgentDecisionType type, LlmCalculatedDecision decision)>();
 
-            var taskDecision = CalculateDoTaskDecision();
+            var taskDecision = TryCalculateDecision(CalculateDoTaskDecision);
             if (taskDecision != null)
                 candidates.Add((AgentDecisionType.DoTask, taskDecision));
 
-            var avoidPlayerDecision = CalculateAvoidPlayerDecision();
+            var avoidPlayerDecision = TryCalculateDecision(CalculateAvoidPlayerDecision);
             if (avoidPlayerDecision != null)
                 candidates.Add((AgentDecisionType.AvoidPlayer, avoidPlayerDecision));
 
-            var avoidRoomDecision = CalculateAvoidRoomDecision();
+            var avoidRoomDecision = TryCalculateDecision(CalculateAvoidRoomDecision);
             if (avoidRoomDecision != null)
                 candidates.Add((AgentDecisionType.AvoidRoom, avoidRoomDecision));
 
-            var followPlayerDecision = CalculateFollowPlayerDecision();
+            var followPlayerDecision = TryCalculateDecision(CalculateFollowPlayerDecision);
             if (followPlayerDecision != null)
                 candidates.Add((AgentDecisionType.FollowPlayer, followPlayerDecision));
 
-            var patrolRoomsDecision = CalculatePatrolRoomsDecision();
+            var patrolRoomsDecision = TryCalculateDecision(CalculatePatrolRoomsDecision);
             if (patrolRoomsDecision != null)
                 candidates.Add((AgentDecisionType.PatrolRooms, patrolRoomsDecision));
 
-            var observeDecision = CalculateObserveDecision();
+            var observeDecision = TryCalculateDecision(CalculateObserveDecision);
             if (observeDecision != null)
                 candidates.Add((AgentDecisionType.Observe, observeDecision));
 
@@ -94,8 +106,9 @@ namespace AMG.Models.LLMAssistence
         }
     }
 
-    public class LlmCalculatedDecision(Func<bool> decision, float score)
+    public class LlmCalculatedDecision(AgentDecisionType type, Func<bool> decision, float score)
     {
+        public AgentDecisionType Type { get; } = type;
         public Func<bool> Decision { get; } = decision;
         public float Score { get; } = score;
     }

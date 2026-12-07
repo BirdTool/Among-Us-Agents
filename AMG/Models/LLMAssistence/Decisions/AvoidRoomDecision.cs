@@ -5,7 +5,7 @@ namespace AMG.Models.LLMAssistence
 {
     public partial class LLMDefaultAssistence
     {
-        private LlmCalculatedDecision CalculateAvoidRoomDecision()
+        protected virtual LlmCalculatedDecision CalculateAvoidRoomDecision()
         {
             if (AvoidRooms == null || AvoidRooms.Count == 0)
             {
@@ -24,7 +24,7 @@ namespace AMG.Models.LLMAssistence
                     score += CurrentDecisionWeigh;
 
                 CurrentAvoidRoom = currentRoom;
-                return new LlmCalculatedDecision(() => AvoidRoomAction(currentRoom), Mathf.Clamp(score, 0f, 1f));
+                return new LlmCalculatedDecision(AgentDecisionType.AvoidRoom, () => AvoidRoomAction(currentRoom), Mathf.Clamp(score, 0f, 1f));
             }
 
             if (Brain.HasPath && Brain.CurrentPath != null)
@@ -44,7 +44,7 @@ namespace AMG.Models.LLMAssistence
                         score += DecisionsHelper.CalculateAvoidRoomDecision(Brain, this, roomInPath);
 
                         CurrentAvoidRoom = roomInPath;
-                        return new LlmCalculatedDecision(() => AvoidRoomAction(roomInPath), Mathf.Clamp(score, 0f, 1f));
+                        return new LlmCalculatedDecision(AgentDecisionType.AvoidRoom, () => AvoidRoomAction(roomInPath), Mathf.Clamp(score, 0f, 1f));
                     }
                 }
             }

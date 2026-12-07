@@ -5,7 +5,7 @@ namespace AMG.Models.LLMAssistence
 {
     public partial class LLMDefaultAssistence
     {
-        private LlmCalculatedDecision CalculateAvoidPlayerDecision()
+        protected virtual LlmCalculatedDecision CalculateAvoidPlayerDecision()
         {
             var visiblePlayers = Brain.NearbyPlayersInVision;
             if (visiblePlayers == null || visiblePlayers.Count == 0)
@@ -75,7 +75,7 @@ namespace AMG.Models.LLMAssistence
 
             CurrentAvoidPlayer = worstThreat;
             float finalScore = Mathf.Clamp(highestThreatScore, 0f, 1f);
-            return new LlmCalculatedDecision(() => AvoidPlayerAction(worstThreat), finalScore);
+            return new LlmCalculatedDecision(AgentDecisionType.AvoidPlayer, () => AvoidPlayerAction(worstThreat), finalScore);
         }
     }
 }

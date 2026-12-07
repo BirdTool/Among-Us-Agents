@@ -9,13 +9,13 @@ namespace AMG.Models.LLMAssistence
 {
     public partial class LLMDefaultAssistence
     {
-        private const float DISTANCE_CLOSE_TO_TASK = 1.6f;
-        private const float PATH_INTERVAL_CHECK = 2f;
-        private float _nextPathCheck = 0f;
-        private Func<bool> _taskFunction;
-        private ArtificialTask _activeTask;
+        protected const float DISTANCE_CLOSE_TO_TASK = 1.6f;
+        protected const float PATH_INTERVAL_CHECK = 2f;
+        protected float _nextPathCheck = 0f;
+        protected Func<bool> _taskFunction;
+        protected ArtificialTask _activeTask;
 
-        private void ResetTaskActionState()
+        protected void ResetTaskActionState()
         {
             _taskFunction = null;
             _activeTask = null;
@@ -23,7 +23,7 @@ namespace AMG.Models.LLMAssistence
             Brain.CancelCurrentTask();
         }
 
-        private bool DoTaskAction(ArtificialTask task)
+        protected virtual bool DoTaskAction(ArtificialTask task)
         {
             if (task == null || task.IsCompleted)
             {
