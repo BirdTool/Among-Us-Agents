@@ -34,7 +34,7 @@ namespace AMG.AI.Mind.StructuredAgentBrain
             }
             catch (Exception ex)
             {
-                LogManager.LogDebug($"[VENT] Exceção em UpdateInVent: {ex}");
+                LogManager.LogError($"[VENT] Exceção em UpdateInVent: {ex}");
                 SetState(AgentState.Calculating);
             }
         }
@@ -49,7 +49,7 @@ namespace AMG.AI.Mind.StructuredAgentBrain
 
             if (currentVent == null)
             {
-                LogManager.LogDebug("[VENT] currentVent está null enquanto Agent.inVent é true. Forçando saída.");
+                // LogManager.LogDebug("[VENT] currentVent está null enquanto Agent.inVent é true. Forçando saída.");
                 Agent.inVent = false;
                 SetState(AgentState.Calculating);
                 return;
@@ -61,15 +61,15 @@ namespace AMG.AI.Mind.StructuredAgentBrain
 
             if (hasToCheckItsOutsideVent && CheckIfItsOutsideVent())
             {
-                LogManager.LogDebug(
-                    String.Concat(
-                        "[VENT] Agent " + Agent.Data.PlayerName + " está fora da vent. Set state to Calculating.\n",
-                        "\nPosição do jogador: " + Vector2Position,
-                        "\nPosição da vent: " + currentVent.transform.position,
-                        "\nDistância calculada: " + Vector2.Distance(Vector2Position, currentVent.transform.position),
-                        "\nDistância que era pra estar: 3.0"
-                    )
-                );
+                // LogManager.LogDebug(
+                //     String.Concat(
+                //         "[VENT] Agent " + Agent.Data.PlayerName + " está fora da vent. Set state to Calculating.\n",
+                //         "\nPosição do jogador: " + Vector2Position,
+                //         "\nPosição da vent: " + currentVent.transform.position,
+                //         "\nDistância calculada: " + Vector2.Distance(Vector2Position, currentVent.transform.position),
+                //         "\nDistância que era pra estar: 3.0"
+                //     )
+                // );
                 SafeLeaveVent(currentVent);
                 currentVent = null;
                 SetState(AgentState.Calculating);
@@ -97,7 +97,7 @@ namespace AMG.AI.Mind.StructuredAgentBrain
 
             if (engineerRole.inVentTimeRemaining <= 0.0f)
             {
-                LogManager.LogDebug("[VENT] Tempo dentro da vent acabou");
+                // LogManager.LogDebug("[VENT] Tempo dentro da vent acabou");
                 SafeLeaveVent(currentVent);
                 currentVent = null;
                 SetState(AgentState.Calculating);
@@ -120,14 +120,14 @@ namespace AMG.AI.Mind.StructuredAgentBrain
 
                 if (randomVent == null || randomVent == currentVent)
                 {
-                    LogManager.LogDebug("[VENT] Não achou outra vent para ir. Saindo da vent.");
+                    // LogManager.LogDebug("[VENT] Não achou outra vent para ir. Saindo da vent.");
                     SafeLeaveVent(currentVent);
                     currentVent = null;
                     SetState(AgentState.Calculating);
                     return;
                 }
 
-                LogManager.LogDebug($"[VENT] Indo da vent {currentVent.Id} para a vent {randomVent.Id}");
+                // LogManager.LogDebug($"[VENT] Indo da vent {currentVent.Id} para a vent {randomVent.Id}");
 
                 if (IsItTheRealPlayer)
                 {
@@ -149,7 +149,7 @@ namespace AMG.AI.Mind.StructuredAgentBrain
                     }
                     else
                     {
-                        LogManager.LogDebug("[VENT] randomVent não é Left/Right/Center de currentVent — inconsistência.");
+                        // LogManager.LogDebug("[VENT] randomVent não é Left/Right/Center de currentVent — inconsistência.");
                         SafeLeaveVent(currentVent);
                         currentVent = null;
                         SetState(AgentState.Calculating);
@@ -158,7 +158,7 @@ namespace AMG.AI.Mind.StructuredAgentBrain
 
                     if (moveResult != VentingResultEnum.SUCCESS)
                     {
-                        LogManager.LogDebug($"[VENT] Falha ao mover: {moveResult}");
+                        // LogManager.LogDebug($"[VENT] Falha ao mover: {moveResult}");
                         return;
                     }
                 }

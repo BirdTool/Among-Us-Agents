@@ -72,10 +72,10 @@ namespace AMG.AI.Mind.StructuredAgentBrain.Decisions.Sabotages
 
         private static ISabotage SkeldSabotageHandler(ShipStatus ship)
         {
-            if (Utils.Sabotages.IsReactorSabotaged(ship)) { LogManager.LogDebug("O Reator foi sabotado!"); return new SkeldReactorSabotage(); }
-            if (Utils.Sabotages.IsOxygenSabotaged(ship)) { LogManager.LogDebug("O Oxigênio foi sabotado!"); return new SkeldO2Sabotage(); }
-            if (Utils.Sabotages.IsElectricalSabotaged(ship)) { LogManager.LogDebug("As luzes foram sabotadas!"); return new SkeldLightsSabotage(); }
-            if (Utils.Sabotages.IsCommsSabotaged(ship)) { LogManager.LogDebug("Os Comms foram sabotados!"); return new SkeldCommsSabotage(); }
+            if (Utils.Sabotages.IsReactorSabotaged(ship)) { /* LogManager.LogDebug("O Reator foi sabotado!"); */ return new SkeldReactorSabotage(); }
+            if (Utils.Sabotages.IsOxygenSabotaged(ship)) { /* LogManager.LogDebug("O Oxigênio foi sabotado!"); */ return new SkeldO2Sabotage(); }
+            if (Utils.Sabotages.IsElectricalSabotaged(ship)) { /* LogManager.LogDebug("As luzes foram sabotadas!"); */ return new SkeldLightsSabotage(); }
+            if (Utils.Sabotages.IsCommsSabotaged(ship)) { /* LogManager.LogDebug("Os Comms foram sabotados!"); */ return new SkeldCommsSabotage(); }
             return null;
         }
     }

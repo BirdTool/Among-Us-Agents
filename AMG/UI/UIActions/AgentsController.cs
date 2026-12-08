@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AMG.AI.Control;
 using AMG.AI.Mind;
+using AMG.AI.Mind.LLMAgentBrain;
 using AMG.AI.Mind.StructuredAgentBrain;
 using AMG.AI.Tools;
 using AMG.Utilities;
@@ -17,6 +18,7 @@ public static class AgentsController
 {
     public static int AgentsCount { get; set; } = 1;
     public static int ImpostorCount { get; set; } = 2;
+    public static int LlmAgentsCount { get; set; } = 0;
 
     public static List<byte> DefaultAvaibleColours { get; } = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 
@@ -25,7 +27,7 @@ public static class AgentsController
         if (!Utils.IsFreePlay) return;
         List<byte> avaibleColours = [.. DefaultAvaibleColours];
 
-        for (int i = 0; i < AgentsCount; i++)
+        for (int i = 0; i < AgentsCount - LlmAgentsCount; i++)
         {
             byte randomColour = avaibleColours.GetRandomItemSecureOrDefault((byte)255);
             if (randomColour == (byte)255)
@@ -39,6 +41,20 @@ public static class AgentsController
             CreateAgent(randomColour);
         }
 
+        for (int i = 0; i < LlmAgentsCount; i++)
+        {
+            byte randomColour = avaibleColours.GetRandomItemSecureOrDefault((byte)255);
+            if (randomColour == (byte)255)
+            {
+                avaibleColours = [.. DefaultAvaibleColours];
+                i--;
+                continue;
+            }
+            avaibleColours.Remove(randomColour);
+        
+            CreateLlmAgent(randomColour);
+        }
+
         for (int i = 0; i < ImpostorCount; i++)
         {
             var randomAgent = AgentManager.Agents.Where(a => !a.Control.Data.Role.IsImpostor).ToList().GetRandomItemSecureOrDefault();
@@ -48,9 +64,9 @@ public static class AgentsController
         TableSpawnLocations.MakeAllAgentsSpawnAtTable();
     }
 
-    private static void CreateAgent(byte colour)
+    private static PlayerControl CreateAgentInternal(byte colour)
     {
-        if (AmongUsClient.Instance == null || AmongUsClient.Instance.PlayerPrefab == null) return;
+        if (AmongUsClient.Instance == null || AmongUsClient.Instance.PlayerPrefab == null) return null;
 
         PlayerControl agentComponent = null;
 
@@ -119,8 +135,26 @@ public static class AgentsController
 
         AgentData agentData = new() { Name = name };
         AgentManager.AddAgent(agentComponent, agentData);
+
+        return agentComponent;
+    }
+
+    private static void CreateAgent(byte colour)
+    {
+        var agentComponent = CreateAgentInternal(colour);
         agentComponent.gameObject.AddComponent<StructuredAgentBrain>();
         var brain = agentComponent.gameObject.GetComponent<StructuredAgentBrain>();
+
+        TaskAssignment.AssignTasks(agentComponent);
+        brain.MapArtificialTasks();
+        brain.MapGameTasksToAILogic();
+    }
+    
+    private static void CreateLlmAgent(byte colour)
+    {
+        var agentComponent = CreateAgentInternal(colour);
+        agentComponent.gameObject.AddComponent<LLMAgentBrain>();
+        var brain = agentComponent.gameObject.GetComponent<LLMAgentBrain>();
 
         TaskAssignment.AssignTasks(agentComponent);
         brain.MapArtificialTasks();

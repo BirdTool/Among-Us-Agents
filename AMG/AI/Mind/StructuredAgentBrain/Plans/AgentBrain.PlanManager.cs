@@ -41,24 +41,24 @@ namespace AMG.AI.Mind.StructuredAgentBrain.Plans
                 {
                     if (_functionAfterFalseCheck != null)
                     {
-                        LogManager.LogDebug("[planmanager-debug] function after false check is not null");
+                        // LogManager.LogDebug("[planmanager-debug] function after false check is not null");
                         if (_functionAfterFalseCheck())
                         {
-                            LogManager.LogDebug("[planmanager-debug] function after false check returned true");
+                            // LogManager.LogDebug("[planmanager-debug] function after false check returned true");
                             QueuePlans.Clear();
                             _brain.SetState(AgentState.Calculating);
                             return true;
                         }
                         else
                         {
-                            LogManager.LogDebug("[planmanager-debug] function after false check returned false");
+                            // LogManager.LogDebug("[planmanager-debug] function after false check returned false");
                             return false;
                         }
                     }
 
                     if (QueuePlans.Count == 0)
                     {
-                        LogManager.LogDebug("[planmanager-debug] queue is empty");
+                        // LogManager.LogDebug("[planmanager-debug] queue is empty");
                         if (_setCalculatingAtEnd) _brain.SetState(AgentState.Calculating);
                         return true;
                     }
@@ -74,18 +74,18 @@ namespace AMG.AI.Mind.StructuredAgentBrain.Plans
                     if (plan is CheckPlan checkPlan)
                     {
                         _alreadylogged = false;
-                        LogManager.LogDebug("[planmanager-debug] executing checkplan plan");
+                        // LogManager.LogDebug("[planmanager-debug] executing checkplan plan");
                         if (checkPlan.CheckIfPassed())
                         {
-                            LogManager.LogDebug("[planmanager-debug] checkplan plan passed");
+                            // LogManager.LogDebug("[planmanager-debug] checkplan plan passed");
                             QueuePlans.RemoveAt(0);
                         }
                         else
                         {
-                            LogManager.LogDebug("[planmanager-debug] checkplan plan failed");
+                            // LogManager.LogDebug("[planmanager-debug] checkplan plan failed");
                             if (checkPlan._actionAfterCheckIsFalse != null)
                             {
-                                LogManager.LogDebug("[planmanager-debug] checkplan plan has action after false check");
+                                // LogManager.LogDebug("[planmanager-debug] checkplan plan has action after false check");
                                 _functionAfterFalseCheck = checkPlan._actionAfterCheckIsFalse;
                                 QueuePlans.RemoveAt(0);
                                 return false;
@@ -101,7 +101,7 @@ namespace AMG.AI.Mind.StructuredAgentBrain.Plans
                     if (plan.IsDone)
                     {
                         _alreadylogged = false;
-                        LogManager.LogDebug("[planmanager-debug] plan is done");
+                        // LogManager.LogDebug("[planmanager-debug] plan is done");
                         QueuePlans.RemoveAt(0);
                     }
 

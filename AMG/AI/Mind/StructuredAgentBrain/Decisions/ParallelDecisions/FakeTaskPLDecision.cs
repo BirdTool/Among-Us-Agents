@@ -88,7 +88,9 @@ namespace AMG.AI.Mind.StructuredAgentBrain.Decisions.ParallelDecisions
         private static void LogOnce(string key, string message)
         {
             if (_loggedOnce.Add(key))
-                LogManager.LogDebug(message);
+            {
+                // LogManager.LogDebug(message);
+            }
         }
 
         private void EvaluateTarget(StructuredAgentBrain brain, PlayerControl target, float now, (byte observerId, byte targetId) key)

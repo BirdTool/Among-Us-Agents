@@ -30,7 +30,7 @@ namespace AMG.AI.Mind.StructuredAgentBrain
 
             if (Time.time - _doingTaskSince > 20f)
             {
-                LogManager.LogDebug($"[DoingTask] Timeout em {currentLocalTask.Task.TaskType} (id {currentLocalTask.Id}). Abandonando.");
+                // LogManager.LogDebug($"[DoingTask] Timeout em {currentLocalTask.Task.TaskType} (id {currentLocalTask.Id}). Abandonando.");
                 currentLocalTask.BlockedUntil = Time.time + 30f;
                 currentLocalTask = null;
                 _doingTaskSince = -1f;
