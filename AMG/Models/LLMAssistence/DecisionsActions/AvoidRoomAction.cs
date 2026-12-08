@@ -66,13 +66,15 @@ namespace AMG.Models.LLMAssistence
             }
 
             var currentPathList = Brain.CurrentPath.ToList();
-            if (currentPathList.Count == 0 || !currentPathList.Any(w => w != null && w.Room == room))
+            
+            if (!Brain.HasPath || !Brain.CurrentPath.Any(w => w.Room == room))
             {
                 ResetAvoidRoomState();
                 return true;
             }
 
-            var destination = currentPathList.LastOrDefault();
+            var destination = Brain.CurrentPath.Last();
+
             if (destination == null)
             {
                 ResetAvoidRoomState();

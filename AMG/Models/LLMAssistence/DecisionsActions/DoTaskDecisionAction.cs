@@ -70,8 +70,7 @@ namespace AMG.Models.LLMAssistence
 
             if (_nextPathCheck < Time.time)
             {
-                var lastPosition = Brain.CurrentPath?.LastOrDefault();
-                if (!IsClose(lastPosition, wayPosition))
+                if (!IsClose(Brain.CurrentPath.Last(), wayPosition))
                 {
                     var path = Pathfinder.FindPath(Brain.WaypointPosition, wayPosition, out float _);
                     if (path == null || !path.Any()) return true;

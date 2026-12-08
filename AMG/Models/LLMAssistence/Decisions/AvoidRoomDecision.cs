@@ -27,14 +27,12 @@ namespace AMG.Models.LLMAssistence
                 return new LlmCalculatedDecision(AgentDecisionType.AvoidRoom, () => AvoidRoomAction(currentRoom), Mathf.Clamp(score, 0f, 1f));
             }
 
-            if (Brain.HasPath && Brain.CurrentPath != null)
+            if (Brain.HasPath)
             {
-                var pathList = Brain.CurrentPath.ToList();
-                var dest = pathList.LastOrDefault();
-
-                if (dest != null && dest != _unavoidablePathDestination)
+                var dest = Brain.CurrentPath.Last();
+                if (dest != _unavoidablePathDestination)
                 {
-                    var roomInPath = pathList
+                    var roomInPath = Brain.CurrentPath
                         .Select(w => w.Room)
                         .FirstOrDefault(r => r != SystemTypes.Hallway && AvoidRooms.Contains(r));
 
@@ -48,7 +46,6 @@ namespace AMG.Models.LLMAssistence
                     }
                 }
             }
-
             CurrentAvoidRoom = null;
             return null;
         }

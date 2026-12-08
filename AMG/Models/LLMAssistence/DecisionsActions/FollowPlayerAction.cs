@@ -117,10 +117,8 @@ namespace AMG.Models.LLMAssistence
 
                 if (!Brain.HasPath || Time.time >= _nextFollowRepathTime)
                 {
-                    var currentDest = Brain.CurrentPath?.LastOrDefault();
                     bool alreadyHeadingNearTarget = Brain.HasPath
-                        && currentDest != null
-                        && Utils.IsCloseToLocation(currentDest, targetWaypoint, 1.8f);
+                        && Utils.IsCloseToLocation(Brain.CurrentPath.Last(), targetWaypoint, 1.8f);
 
                     if (!alreadyHeadingNearTarget)
                     {

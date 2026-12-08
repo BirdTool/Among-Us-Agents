@@ -44,17 +44,16 @@ namespace AMG.Models.LLMAssistence
                 return null;
             }
 
-            bool shouldRotateFromCurrent = CurrentPatrolRoom.HasValue
-                && CurrentPatrolRoom.Value == currentRoom
-                && (Time.time - _patrolRoomSelectedTime > 4.0f)
-                && validRooms.Count > 1;
-
             SystemTypes? bestRoom = null;
             float bestScore = float.MinValue;
 
             foreach (var room in validRooms)
             {
-                if (shouldRotateFromCurrent && room == currentRoom)
+                bool recentlyCompleted = _lastCompletedPatrolRoom == room
+                    && (Time.time - _lastCompletedPatrolTime < 10f)
+                    && validRooms.Count > 1;
+
+                if (recentlyCompleted)
                     continue;
 
                 float score = hasExplicitPatrol
@@ -67,7 +66,7 @@ namespace AMG.Models.LLMAssistence
                     score -= Mathf.Clamp(dist * 0.006f, 0f, 0.18f);
                 }
 
-                if (CurrentPatrolRoom == room && room != currentRoom)
+                if (CurrentPatrolRoom == room)
                 {
                     score += 0.18f;
                 }
@@ -85,13 +84,14 @@ namespace AMG.Models.LLMAssistence
                 return null;
             }
 
-            if (CurrentPatrolRoom != bestRoom)
+            var chosenRoom = bestRoom.Value;
+            if (CurrentPatrolRoom != chosenRoom)
             {
-                CurrentPatrolRoom = bestRoom;
+                CurrentPatrolRoom = chosenRoom;
                 _patrolRoomSelectedTime = Time.time;
             }
 
-            bestScore += DecisionsHelper.CalculatePatrolRoomsDecision(Brain, this, bestRoom.Value);
+            bestScore += DecisionsHelper.CalculatePatrolRoomsDecision(Brain, this, chosenRoom);
 
             if (_currentDecisionType == AgentDecisionType.PatrolRooms)
             {
@@ -99,7 +99,7 @@ namespace AMG.Models.LLMAssistence
             }
 
             float finalScore = Mathf.Clamp(bestScore, 0f, 1f);
-            return new LlmCalculatedDecision(AgentDecisionType.PatrolRooms, () => true, finalScore);
+            return new LlmCalculatedDecision(AgentDecisionType.PatrolRooms, () => PatrolRoomsAction(chosenRoom), finalScore);
         }
 
         protected virtual bool TryGetRoomPosition(SystemTypes room, out Vector2 position)
