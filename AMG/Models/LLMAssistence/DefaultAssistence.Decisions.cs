@@ -93,6 +93,8 @@ namespace AMG.Models.LLMAssistence
                     AgentDecisionType.DoTask => ResetTaskActionState,
                     AgentDecisionType.AvoidPlayer => ResetAvoidPlayerState,
                     AgentDecisionType.AvoidRoom => ResetAvoidRoomState,
+                    AgentDecisionType.FollowPlayer => ResetFollowPlayerState,
+                    AgentDecisionType.PatrolRooms => ResetPatrolRoomsState,
                     _ => null
                 };
                 

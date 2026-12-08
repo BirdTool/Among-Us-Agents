@@ -27,7 +27,7 @@ namespace AMG.AI.Control.AgentController
         public int CompletedTasks => ArtificialTasks.Count(t => t.IsCompleted);
         public int RemainingTasks => TotalTasks - CompletedTasks;
 
-        public bool HasPath => CurrentPath.Count > 0 && CurrentPath != null;
+        public bool HasPath => CurrentPath != null && CurrentPath.Count > 0;
 
         public Waypoint WaypointPosition
         {

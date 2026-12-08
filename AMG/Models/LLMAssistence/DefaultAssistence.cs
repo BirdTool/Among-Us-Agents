@@ -136,6 +136,11 @@ namespace AMG.Models.LLMAssistence
         {
             try
             {
+                ObserveTick();
+                RoleUpdate();
+
+                CurrentAction = CalculateDecision()?.Decision;
+
                 if (CurrentAction != null)
                 {
                     try
@@ -148,16 +153,6 @@ namespace AMG.Models.LLMAssistence
                         LogManager.LogError($"[LLM-Assistence] [CurrentAction Update]: {ex.Message} | StackTrace: {ex.StackTrace}");
                         CurrentAction = null;
                     }
-
-                }
-                ObserveTick();
-                RoleUpdate();
-
-                var result = CalculateDecision();
-                if (result.Type != _currentDecisionType)
-                {
-                    _currentDecisionType = result.Type;
-                    CurrentAction = result.Decision;
                 }
             }
             catch (Exception ex)

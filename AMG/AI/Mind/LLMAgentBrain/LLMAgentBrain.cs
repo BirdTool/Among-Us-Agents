@@ -53,7 +53,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
 
         public void CancelCurrentTask()
         {
-            if (!AITasks.TryGetValue(CurrentTask, out var aiTask))
+            if (CurrentTask != null && AITasks.TryGetValue(CurrentTask, out var aiTask))
             {
                 aiTask.Cancel();
             }

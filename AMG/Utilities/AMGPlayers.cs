@@ -31,6 +31,17 @@ namespace AMG.Utilities
             return Players;
         }
 
+        // No Freeplay os jogadores nascem depois do ShipStatus.Start, então registramos sob demanda.
+        public static AMGPlayerData Register(PlayerControl player)
+        {
+            if (player == null || player.Data == null) return null;
+
+            Players.RemoveAll(p => p.PlayerId == player.PlayerId);
+            var data = new AMGPlayerData(player);
+            Players.Add(data);
+            return data;
+        }
+
         public static List<AMGPlayerData> AlivePlayers => [.. Players.Where(p => p.IsAlive)];
         public static List<AMGPlayerData> DeadPlayers => [.. Players.Where(p => p.IsDead)];
         public static List<AMGPlayerData> AllPlayers => Players;
