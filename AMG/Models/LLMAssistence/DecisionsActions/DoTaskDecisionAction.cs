@@ -9,7 +9,7 @@ namespace AMG.Models.LLMAssistence
 {
     public partial class LLMDefaultAssistence
     {
-        protected const float DISTANCE_CLOSE_TO_TASK = 1.6f;
+        protected const float DISTANCE_CLOSE_TO_TASK = 0.5f;
         protected const float PATH_INTERVAL_CHECK = 2f;
         protected float _nextPathCheck = 0f;
         protected Func<bool> _taskFunction;
@@ -52,7 +52,7 @@ namespace AMG.Models.LLMAssistence
             var taskPosition = task.GetCurrentStepTaskPosition();
             Waypoint wayPosition = taskPosition.Position.GetClosestNode();
 
-            if (IsClose(wayPosition, Brain.WaypointPosition))
+            if (task.IsNearCurrentStep(Brain.Vector2Position, DISTANCE_CLOSE_TO_TASK))
             {
                 _activeTask = task;
                 _taskFunction = Brain.StartTask(task);

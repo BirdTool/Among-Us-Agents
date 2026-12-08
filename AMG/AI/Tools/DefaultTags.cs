@@ -1,4 +1,4 @@
-﻿using AMG.Enums;
+using AMG.Enums;
 using AMG.Models;
 
 namespace AMG.AI.Tools
@@ -182,6 +182,105 @@ namespace AMG.AI.Tools
                 Size = "65%",
                 Identifier = IdentifierEnum.Think,
                 ExpiresAt = 20
+            };
+        }
+
+        public static class LLMDebugTags
+        {
+            public static AgentTag WalkingTo(SystemTypes room) => new()
+            {
+                Tag = $"Walking to <color=#ff3636>{room}</color>",
+                ColourHex = "#00d904ff",
+                Size = "75%",
+                Identifier = IdentifierEnum.LLMWalking
+            };
+
+            public static AgentTag ActiveDecision(Models.LLMAssistence.AgentDecisionType decision, float score) => new()
+            {
+                Tag = $"Decision: {decision} ({score:0.00})",
+                ColourHex = "#00e5ffff",
+                Size = "50%",
+                Identifier = IdentifierEnum.Think
+            };
+
+            public static AgentTag DecisionState(Models.LLMAssistence.AgentDecisionType decision) => new()
+            {
+                Tag = decision == Models.LLMAssistence.AgentDecisionType.None ? "Idle" : $"{decision}",
+                ColourHex = "#ffd000ff",
+                Size = "70%",
+                Identifier = IdentifierEnum.State
+            };
+
+            public static AgentTag DecisionChanged(Models.LLMAssistence.AgentDecisionType from, Models.LLMAssistence.AgentDecisionType to) => new()
+            {
+                Tag = $"Decision: {from} -> {to}",
+                ColourHex = "#00e5ffff",
+                Size = "45%",
+                Identifier = IdentifierEnum.LLMDebug
+            };
+
+            public static AgentTag PathSet(SystemTypes room, int waypointCount) => new()
+            {
+                Tag = $"Path -> {room} ({waypointCount} nodes)",
+                ColourHex = "#80ff80ff",
+                Size = "45%",
+                Identifier = IdentifierEnum.LLMDebug
+            };
+
+            public static AgentTag PathCompleted => new()
+            {
+                Tag = "Path Reached",
+                ColourHex = "#aaffaaff",
+                Size = "45%",
+                Identifier = IdentifierEnum.LLMDebug
+            };
+
+            public static AgentTag PathReset(string reason) => new()
+            {
+                Tag = $"Path Reset ({reason})",
+                ColourHex = "#ff9900ff",
+                Size = "45%",
+                Identifier = IdentifierEnum.LLMDebug
+            };
+
+            public static AgentTag EvadingObstacle => new()
+            {
+                Tag = "Evading Obstacle",
+                ColourHex = "#ff6600ff",
+                Size = "45%",
+                Identifier = IdentifierEnum.LLMDebug
+            };
+
+            public static AgentTag StuckOnPath => new()
+            {
+                Tag = "Stuck! Resetting Path",
+                ColourHex = "#ff3333ff",
+                Size = "50%",
+                Identifier = IdentifierEnum.LLMDebug
+            };
+
+            public static AgentTag TaskStarted(string taskName) => new()
+            {
+                Tag = $"Task Started: {taskName}",
+                ColourHex = "#ffaa00ff",
+                Size = "45%",
+                Identifier = IdentifierEnum.LLMDebug
+            };
+
+            public static AgentTag TaskCompleted(string taskName) => new()
+            {
+                Tag = $"Task Done: {taskName}",
+                ColourHex = "#55ff55ff",
+                Size = "45%",
+                Identifier = IdentifierEnum.LLMDebug
+            };
+
+            public static AgentTag TaskCancelled(string taskName) => new()
+            {
+                Tag = $"Task Cancelled: {taskName}",
+                ColourHex = "#ff5555ff",
+                Size = "45%",
+                Identifier = IdentifierEnum.LLMDebug
             };
         }
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AMG.AI.Tools;
 using AMG.Models.LLMAssistence.DecisionsHelper;
 using AMG.Utilities;
 using AMG.Utilities.MapUtils.TasksUtils;
@@ -81,13 +82,25 @@ namespace AMG.Models.LLMAssistence
                 candidates.Add((AgentDecisionType.Observe, observeDecision));
 
             if (candidates.Count == 0)
+            {
+                if (_currentDecisionType != AgentDecisionType.None)
+                {
+                    Brain.AddTemporaryNameTag(DefaultTags.LLMDebugTags.DecisionChanged(_currentDecisionType, AgentDecisionType.None), 4f);
+                    _currentDecisionType = AgentDecisionType.None;
+                    _lastDecisionChangeTime = Time.time;
+                }
+                Brain.ReplaceNameTag(DefaultTags.LLMDebugTags.ActiveDecision(AgentDecisionType.None, 0f));
+                if (!Brain.IsDoingTask)
+                    Brain.ReplaceNameTag(DefaultTags.LLMDebugTags.DecisionState(AgentDecisionType.None));
                 return null;
+            }
 
             var (type, decision) = candidates.OrderByDescending(c => c.decision.Score).First();
 
 
             if (type != _currentDecisionType)
             {
+                Brain.AddTemporaryNameTag(DefaultTags.LLMDebugTags.DecisionChanged(_currentDecisionType, type), 4f);
                 Action reset = _currentDecisionType switch
                 {
                     AgentDecisionType.DoTask => ResetTaskActionState,
@@ -103,6 +116,10 @@ namespace AMG.Models.LLMAssistence
                 _currentDecisionType = type;
                 _lastDecisionChangeTime = Time.time;
             }
+
+            Brain.ReplaceNameTag(DefaultTags.LLMDebugTags.ActiveDecision(type, decision.Score));
+            if (!Brain.IsDoingTask)
+                Brain.ReplaceNameTag(DefaultTags.LLMDebugTags.DecisionState(type));
 
             return decision;
         }

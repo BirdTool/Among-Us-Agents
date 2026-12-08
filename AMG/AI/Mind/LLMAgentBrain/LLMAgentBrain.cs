@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using AMG.AI.Control.AgentController;
+using AMG.AI.Navigation;
+using AMG.AI.Tools;
 using AMG.Interfaces;
 using AMG.Models.LLMAssistence;
 using AMG.Utilities;
@@ -14,32 +17,42 @@ namespace AMG.AI.Mind.LLMAgentBrain
         public ILLMAssistence Assistence { get; private set; }
 
         private bool _doingTask = false;
+        private bool _wasEvading = false;
 
         protected override void Awake()
         {
             base.Awake();
 
             Assistence = LLMDefaultAssistence.GetAssistenceByRole(this);
+            OnStuckedInPath += () => AddTemporaryNameTag(DefaultTags.LLMDebugTags.StuckOnPath, 4f);
         }
 
         void Update()
         {
             if (Data.GlobalVariables.IsStopped) return;
+            RemoveExpiredNameTags();
             Assistence ??= LLMDefaultAssistence.GetAssistenceByRole(this);
             CheckCurrentTask();
             if (HasPath && !_doingTask)
             {
+                RemoveNameTag(DefaultTags.States.DoingTask);
+                var lastWaypoint = CurrentPath.Last();
+                ReplaceNameTag(DefaultTags.LLMDebugTags.WalkingTo(lastWaypoint.Room));
                 ProcessPath();
             }
             else
             {
+                RemoveNameTag(Enums.IdentifierEnum.LLMWalking);
                 if (CurrentTask != null)
                 {
+                    ReplaceNameTag(DefaultTags.States.DoingTask);
                     _doingTask = true;
                     if (TryExecuteTask(CurrentTask))
                     {
+                        AddTemporaryNameTag(DefaultTags.LLMDebugTags.TaskCompleted(GetTaskLabel(CurrentTask)), 3f);
                         CurrentTask = null;
                         _doingTask = false;
+                        RemoveNameTag(DefaultTags.States.DoingTask);
                     }
                 }
             }
@@ -53,9 +66,13 @@ namespace AMG.AI.Mind.LLMAgentBrain
 
         public void CancelCurrentTask()
         {
-            if (CurrentTask != null && AITasks.TryGetValue(CurrentTask, out var aiTask))
+            if (CurrentTask != null)
             {
-                aiTask.Cancel();
+                AddTemporaryNameTag(DefaultTags.LLMDebugTags.TaskCancelled(GetTaskLabel(CurrentTask)), 3f);
+                if (AITasks.TryGetValue(CurrentTask, out var aiTask))
+                {
+                    aiTask.Cancel();
+                }
             }
             CurrentTask = null;
             _doingTask = false;
@@ -73,6 +90,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
                 Agent?.myTasks == null ||
                 !Agent.myTasks.ToArray().Any(p => p.Id == CurrentTask.Id))
             {
+                AddTemporaryNameTag(DefaultTags.LLMDebugTags.TaskCompleted(GetTaskLabel(CurrentTask)), 3f);
                 AITasks.Remove(CurrentTask);
                 CurrentTask = null;
                 _doingTask = false;
@@ -84,16 +102,54 @@ namespace AMG.AI.Mind.LLMAgentBrain
             CurrentTask = task;
             _doingTask = true;
             ResetPath();
+            AddTemporaryNameTag(DefaultTags.LLMDebugTags.TaskStarted(GetTaskLabel(task)), 3f);
             return () => CurrentTask == null;
         }
 
         public bool IsDoingTask => _doingTask;
 
+        private static string GetTaskLabel(ArtificialTask task) =>
+            task?.Task != null ? task.Task.TaskType.ToString() : $"#{task?.Id}";
+
+        public override void CommandGoToPath(List<Waypoint> path)
+        {
+            base.CommandGoToPath(path);
+            if (path != null && path.Count > 0)
+            {
+                AddTemporaryNameTag(DefaultTags.LLMDebugTags.PathSet(path.Last().Room, path.Count), 2.5f);
+            }
+        }
+
+        public override void ResetPath(bool isForced = false)
+        {
+            bool hadPath = CurrentPath != null;
+            base.ResetPath(isForced);
+            _wasEvading = false;
+            if (hadPath)
+            {
+                AddTemporaryNameTag(DefaultTags.LLMDebugTags.PathReset(isForced ? "Forced" : "Cleared"), 3f);
+            }
+        }
+
         private void ProcessPath()
         {
             bool? hasReachedDestination = ProcessPathMovement();
 
-            if (hasReachedDestination == true || hasReachedDestination == null) ResetPath();
+            if (IsEvading && !_wasEvading)
+            {
+                AddTemporaryNameTag(DefaultTags.LLMDebugTags.EvadingObstacle, 2.5f);
+            }
+            _wasEvading = IsEvading;
+
+            if (hasReachedDestination == true)
+            {
+                AddTemporaryNameTag(DefaultTags.LLMDebugTags.PathCompleted, 2f);
+                ResetPath();
+            }
+            else if (hasReachedDestination == null)
+            {
+                ResetPath();
+            }
         }
     }
 }
