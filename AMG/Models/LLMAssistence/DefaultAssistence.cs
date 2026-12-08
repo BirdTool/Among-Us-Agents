@@ -131,22 +131,47 @@ namespace AMG.Models.LLMAssistence
 
         // ---- Actions ----
         public Func<bool> CurrentAction;
+        public List<Func<Func<bool>>> Watchers;
+        private Func<bool> _watcherAction;
+        private bool _watchersRegistered = false;
+
+        public virtual void RegisterWatchers()
+        {
+            Watchers = [
+                BodyWatcher
+            ];
+            _watchersRegistered = true;
+        }
 
         public virtual void Update()
         {
             try
             {
+                if (!_watchersRegistered) RegisterWatchers();
                 ObserveTick();
                 RoleUpdate();
 
-                CurrentAction = CalculateDecision()?.Decision;
+                if (_watcherAction == null) ExecuteWatchers();
+                if (_watcherAction != null)
+                {
+                    try
+                    {
+                        if (_watcherAction.Invoke()) _watcherAction = null;
+                    }
+                    catch (Exception ex)
+                    {
+                        LogManager.LogError($"[LLM-Assistence] [Watcher Action]: {ex.Message} | StackTrace: {ex.StackTrace}");
+                        _watcherAction = null;
+                    }
+                    return;
+                }
 
+                CurrentAction = CalculateDecision()?.Decision;
                 if (CurrentAction != null)
                 {
                     try
                     {
-                        if (CurrentAction.Invoke())
-                            CurrentAction = null;
+                        if (CurrentAction.Invoke()) CurrentAction = null;
                     }
                     catch (Exception ex)
                     {
@@ -161,7 +186,27 @@ namespace AMG.Models.LLMAssistence
             }
         }
 
-        protected virtual void RoleUpdate() {  }
+        protected virtual void ExecuteWatchers()
+        {
+            foreach (var watcher in Watchers)
+            {
+                try
+                {
+                    var action = watcher();
+                    if (action != null)
+                    {
+                        _watcherAction = action;
+                        return;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    LogManager.LogError($"[LLM-Assistence] [Watcher]: {ex.Message} | StackTrace: {ex.StackTrace}");
+                }
+            }
+        }
+
+        protected virtual void RoleUpdate() { }
 
         // Keeps whatever the LLM sent inside valid ranges.
         public virtual void ClampValues()
