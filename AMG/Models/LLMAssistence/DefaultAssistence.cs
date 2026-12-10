@@ -98,6 +98,8 @@ namespace AMG.Models.LLMAssistence
             int round = Utils.Round.CurrentRoundNumber;
             ResetSightingsForMeeting();
             ResetBodyReactions();
+            _watcherAction = null; // a reaction never continues after a meeting
+            CurrentAction = null;
 
             foreach (var (setting, lifetime) in LifetimeInMeetings)
             {
@@ -140,7 +142,7 @@ namespace AMG.Models.LLMAssistence
         public virtual void RegisterWatchers()
         {
             Watchers = [
-                KillWitnessWatcher, // before BodyWatcher: a kill it saw also leaves a body in sight
+                KillWitnessWatcher,
                 BodyWatcher
             ];
             _watchersRegistered = true;

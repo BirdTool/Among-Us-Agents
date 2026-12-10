@@ -13,6 +13,7 @@ namespace AMG.Models.LLMAssistence
         {
             get
             {
+                if (Utils.IsFreePlay) return true; // freeplay settings have 0 of every role, but you pick the role yourself
                 var roles = GameOptionsManager.Instance?.currentNormalGameOptions?.RoleOptions;
                 if (roles == null) return true;
                 return roles.GetNumPerGame(RoleTypes.Shapeshifter) > 0 && roles.GetChancePerGame(RoleTypes.Shapeshifter) > 0;
@@ -56,8 +57,10 @@ namespace AMG.Models.LLMAssistence
 
         protected virtual float CalculateChanceOfBeShapeshifter(PlayerControl seen, byte look, float extra = 0f)
         {
-            if (!ShapeshifterPossible) return 0f;
             if (seen != null && SawTransform(seen)) return 1f;
+
+            bool visualProof = seen != null && (KnownDead.Contains(look) || VisibleWithLook(look) > 1);
+            if (!ShapeshifterPossible && !visualProof) return 0f;
 
             float chance = 0f;
             void Add(float p) => chance = 1f - (1f - chance) * (1f - Mathf.Clamp01(p));

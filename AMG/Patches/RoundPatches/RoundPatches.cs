@@ -90,10 +90,13 @@ namespace AMG.Patches.RoundPatches
         {
             AMG.Patches.Gameplay.Signals.VentSignals.Reset();
             // LlmMeetingContext.Capture(__instance, target);
+            Utils.Round.CurrentRound?.MeetingCalledBy ??= __instance.PlayerId;
             if (target == null) return;   // emergency button: there is no body
 
             var body = Utils.Round.CurrentRoundDeadBodies.FirstOrDefault(x => x.PlayerId == target.PlayerId);
-            body?.TimeOfReport = Time.time;
+            if (body == null) return;
+            body.TimeOfReport = Time.time;
+            body.ReportedByPlayerId ??= __instance.PlayerId; // nothing set this before: every meeting looked like the button
         }
     }
 }

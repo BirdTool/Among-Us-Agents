@@ -197,26 +197,33 @@ namespace AMG.Models.LLM
             return string.IsNullOrWhiteSpace(notes) ? string.Empty : $"Your notes (written by you in earlier turns):\n{notes}\n";
         }
 
+        protected virtual bool FullTimeline => true;
+
         protected virtual string GetRoundInfo(LlmChatService service)
         {
-            var sb = new StringBuilder($"Round {Utils.Round.CurrentRoundNumber}.\n");
+            var round = Utils.Round.DiscussedRound;
+            var sb = new StringBuilder($"Round {round?.Number ?? -1}.\n");
 
-            var bodies = Utils.Round.CurrentRoundDeadBodies;
+            var bodies = round?.Bodies;
 
             byte? reporter = null;
             if (bodies != null)
                 foreach (var b in bodies)
                     if (b.ReportedByPlayerId is byte rep) { reporter = rep; break; }
 
-            sb.AppendLine(reporter is byte caller
-                ? $"Meeting type: body report, called by {ColourOf(caller)}."
-                : "Meeting type: emergency button (no body was reported). There is no reported body to talk about; who pressed the button is not known to you.");
+            string Who(byte id) => id == service.Brain.AgentId ? "YOU" : ColourOf(id);
+            byte? caller = reporter ?? round?.MeetingCalledBy;
+            sb.AppendLine(reporter is byte r
+                ? $"Meeting type: body report, called by {Who(r)}."
+                : caller is byte c
+                    ? $"Meeting type: emergency button pressed by {Who(c)} (no body was reported)."
+                    : "Meeting type: emergency button (no body was reported). There is no reported body to talk about.");
 
             if (bodies is { Count: > 0 })
             {
                 foreach (var b in bodies)
                     sb.AppendLine($"Body of {ColourOf(b.PlayerId)} found in {LocationOf(b.Position)}, "
-                        + (b.ReportedByPlayerId is byte by ? $"reported by {ColourOf(by)}." : "not reported yet."));
+                        + (b.ReportedByPlayerId is byte by ? $"reported by {Who(by)}." : "not reported yet."));
             }
             else sb.AppendLine("No body is registered this round.");
 
@@ -228,9 +235,11 @@ namespace AMG.Models.LLM
                 sb.AppendLine($"Meeting {m.Number}: {result}");
             }
 
-            string seen = service.Brain.GetCurrentRoundTranscript();
+            string seen = service.Brain.GetCurrentRoundTranscript(!FullTimeline);
             if (!string.IsNullOrWhiteSpace(seen))
-                sb.AppendLine($"What you personally saw this round:\n{seen}");
+                sb.AppendLine(FullTimeline
+                    ? $"What you personally saw and did this round (everything):\n{seen}"
+                    : $"What you personally saw and did this round (main points; your team has the full list):\n{seen}");
 
             return sb.ToString();
         }

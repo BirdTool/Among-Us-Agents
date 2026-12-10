@@ -393,7 +393,7 @@ namespace AMG.Models.LLMAssistence
             AddObservation(null, null, _crowdRoom, _crowdCenter, $"Saw {visible.Count} players together: {names}", true);
         }
 
-        private void AddObservation(EvidenceEnum? evidence, byte? playerId, SystemTypes room, Vector2 position, string text, bool certain)
+        private void AddObservation(EvidenceEnum? evidence, byte? playerId, SystemTypes room, Vector2 position, string text, bool certain, bool important = false)
         {
             Observations.Add(new ObservationRecord
             {
@@ -405,7 +405,7 @@ namespace AMG.Models.LLMAssistence
                 Text = text,
                 Certain = certain
             });
-            Brain.AddObservation(text, position);
+            Brain.AddObservation(text, position, important || evidence != null);
         }
 
         protected static string DescribePlayer(byte playerId)

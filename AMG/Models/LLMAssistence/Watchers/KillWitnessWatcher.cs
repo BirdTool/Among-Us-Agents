@@ -12,6 +12,8 @@ namespace AMG.Models.LLMAssistence
         public float ChaseShapeshifterThreshold = 0.6f;
         protected const float KILL_BODY_LOOKUP_SECONDS = 1.5f;
         protected const float KILL_CHASE_FRESH_SECONDS = 2f; // older than this, the killer is gone: just report
+        protected const float TIME_TO_REACT_KILL = 0.9f;
+        protected const float DISTURB_TIME_TO_REACT_KILL = 1.2f;
 
         protected class SeenKill
         {
@@ -22,14 +24,16 @@ namespace AMG.Models.LLMAssistence
             public float Time;
         }
 
-        protected enum KillPhase { Chase, Report }
+        protected enum KillPhase { React, Chase, Report }
 
         protected class KillReactionState(SeenKill kill, RoundDeadBody body) : MoveState
         {
             public SeenKill Kill { get; } = kill;
             public RoundDeadBody Body { get; } = body;
             public KillPhase Phase;
+            public KillPhase AfterReaction; // what it does once the reaction time is over
             public float PhaseUntil;
+            public float ChaseSeconds;
             public FollowState Chase;
         }
 
@@ -109,16 +113,21 @@ namespace AMG.Models.LLMAssistence
             var st = new KillReactionState(kill, body);
             CurrentKillReaction = st;
 
+            // the reaction time counts from the moment it saw the kill, not from when the body got registered
+            float reaction = Utils.GetDisturbTime(TIME_TO_REACT_KILL, DISTURB_TIME_TO_REACT_KILL);
+            st.Phase = KillPhase.React;
+            st.PhaseUntil = kill.Time + reaction;
+
             if (fresh && chance >= ChaseShapeshifterThreshold && duration.HasValue)
             {
-                st.Phase = KillPhase.Chase;
-                st.Chase = new FollowState { Control = kill.Actor, LastPos = kill.Actor.GetTruePosition(), Until = Time.time + duration.Value + 2f };
-                Brain.AddObservation($"Chasing the killer who looks like {LookOf(kill.KillerLook)}: probably a disguised Shapeshifter ({chance:P0})", body.Position);
+                st.AfterReaction = KillPhase.Chase;
+                // he copied someone at most `duration` seconds before the kill: the disguise ends before that
+                st.ChaseSeconds = Mathf.Max(1f, duration.Value + 2f - (Time.time - kill.Time) - reaction);
+                Brain.AddObservation($"The killer who looks like {LookOf(kill.KillerLook)} is probably a disguised Shapeshifter ({chance:P0}): chasing him until he reverts", body.Position, true);
             }
             else
             {
-                st.Phase = KillPhase.Report;
-                st.PhaseUntil = Time.time + REPORT_TIMEOUT;
+                st.AfterReaction = KillPhase.Report;
             }
 
             LogManager.LogDebug($"[LLM-Assistence] [Kill] killer look {LookOf(kill.KillerLook)}, shapeshifter {chance:F2}, " +
@@ -129,14 +138,40 @@ namespace AMG.Models.LLMAssistence
 
         protected virtual bool StepKillReaction(KillReactionState st)
         {
+            if (CurrentKillReaction != st) return true; // reset by a meeting
             if (Utils.IsMeeting || Brain.IsDead || st.Body.ReportedByPlayerId != null || st.Body.IsDissolved)
                 return FinishKillReaction(st);
 
             switch (st.Phase)
             {
+                case KillPhase.React:
+                    StopMoving();
+                    if (Time.time < st.PhaseUntil) return false;
+
+                    st.NextRepath = 0f;
+                    if (st.AfterReaction == KillPhase.Chase)
+                    {
+                        st.Phase = KillPhase.Chase;
+                        st.Chase = new FollowState
+                        {
+                            Control = st.Kill.Actor,
+                            LastPos = st.Kill.Actor.GetTruePosition(),
+                            Started = st.Kill.Time, // a vent/revert right after the kill still counts
+                            Until = Time.time + st.ChaseSeconds
+                        };
+                    }
+                    else
+                    {
+                        st.Phase = KillPhase.Report;
+                        st.PhaseUntil = Time.time + REPORT_TIMEOUT;
+                    }
+                    return false;
+
                 case KillPhase.Chase:
                     if (FollowStep(st.Chase, st))
                     {
+                        if (!SawTransform(st.Chase.Control, st.Chase.Started)) // a revert is already in the timeline (Sightings)
+                            Brain.AddObservation($"Stopped chasing the killer who looks like {LookOf(st.Kill.KillerLook)} (did not see him revert)", Brain.Vector2Position, true);
                         st.Phase = KillPhase.Report;
                         st.PhaseUntil = Time.time + REPORT_TIMEOUT;
                         st.NextRepath = 0f;

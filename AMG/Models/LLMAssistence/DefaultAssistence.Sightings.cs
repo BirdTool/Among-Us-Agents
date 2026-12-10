@@ -45,6 +45,8 @@ namespace AMG.Models.LLMAssistence
         private float _nextSightingsTick;
         private readonly Dictionary<byte, Sighting> _lastSeen = [];             // apparent id -> last sighting
         private readonly Dictionary<byte, float> _impossibleTravelAt = [];      // apparent id -> when
+        private readonly Dictionary<byte, float> _duplicateLoggedAt = [];       // timeline throttle
+        private readonly HashSet<byte> _deadWalkingLogged = [];                 // once per look per round
         private readonly Dictionary<byte, float> _duplicateSeenAt = [];         // apparent id -> when
         private readonly Dictionary<byte, byte> _lookOnScreen = [];
         protected readonly List<TransformSighting> TransformsSeen = [];
@@ -117,9 +119,23 @@ namespace AMG.Models.LLMAssistence
 
             foreach (var (look, players) in byLook)
             {
+                if (KnownDead.Contains(look) && _deadWalkingLogged.Add(look))
+                {
+                    Vector2 at = players[0].GetTruePosition();
+                    AddObservation(null, look, at.GetClosestNode().Room, at,
+                        $"Saw someone who looks like {LookOf(look)}, but {LookOf(look)} is dead: a disguised Shapeshifter", true, true);
+                }
+
                 if (players.Count > 1)
                 {
                     _duplicateSeenAt[look] = Time.time;
+                    if (!_duplicateLoggedAt.TryGetValue(look, out var logged) || Time.time - logged > DuplicateMemory)
+                    {
+                        _duplicateLoggedAt[look] = Time.time;
+                        Vector2 at = players[0].GetTruePosition();
+                        AddObservation(null, look, at.GetClosestNode().Room, at,
+                            $"Saw {players.Count} players who all look like {LookOf(look)} at the same time: one of them is a disguised Shapeshifter", true, true);
+                    }
                     continue;
                 }
 
@@ -132,7 +148,12 @@ namespace AMG.Models.LLMAssistence
                     float dist = Vector2.Distance(last.Position, pos);
                     // straight distance is the shortest possible route: if even that is too far, he could not walk it
                     if (dt < RecentSightingWindow && dist > MaxPlayerSpeed * dt + 1.0f)
+                    {
+                        if (!SawImpossibleTravel(look))
+                            AddObservation(null, look, pos.GetClosestNode().Room, pos,
+                                $"Saw {LookOf(look)} here, but {dt:F0}s ago {LookOf(look)} was in {last.Position.GetClosestNode().Room}: too far to walk (used a vent, or one of them is a disguised Shapeshifter)", false, true);
                         _impossibleTravelAt[look] = Time.time;
+                    }
                 }
 
                 _lastSeen[look] = new Sighting { Control = player, Position = pos, Time = Time.time };
@@ -145,7 +166,7 @@ namespace AMG.Models.LLMAssistence
             TransformsSeen.Add(new TransformSighting { Control = player, From = from, To = to, Position = pos, Time = Time.time });
 
             string text = $"Saw the player who looked like {LookOf(from)} turn into {LookOf(to)} (Shapeshifter)";
-            AddObservation(null, to, pos.GetClosestNode().Room, pos, text, true);
+            AddObservation(null, to, pos.GetClosestNode().Room, pos, text, true, true);
         }
 
         public virtual void OnSawVent(VentSignal signal)
@@ -181,6 +202,8 @@ namespace AMG.Models.LLMAssistence
             _lastSeen.Clear();
             _impossibleTravelAt.Clear();
             _duplicateSeenAt.Clear();
+            _duplicateLoggedAt.Clear();
+            _deadWalkingLogged.Clear();
             _lookOnScreen.Clear();
             VentsSeen.Clear();
             TransformsSeen.RemoveAll(t => Time.time - t.Time > TransformMemory);

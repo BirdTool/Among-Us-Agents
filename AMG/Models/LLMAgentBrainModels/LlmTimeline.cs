@@ -8,6 +8,7 @@ namespace AMG.Models.LLMAgentBrainModels
     {
         public float CreatedAt { get; set; } = (float)Utils.SecondsSinceShipStart;
         public string Text { get; set; } = txt;
+        public bool Important { get; set; } // what the agent did or saw that matters (body, kill, vent, shapeshift, report)
 
         public Vector2 Position { get; set; } = position;
         public Waypoint TargetWaypoint => Position.GetClosestNode();

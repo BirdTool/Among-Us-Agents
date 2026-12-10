@@ -27,11 +27,28 @@ namespace AMG.AI.Mind.LLMAgentBrain
             OnStuckedInPath += () => AddTemporaryNameTag(DefaultTags.LLMDebugTags.StuckOnPath, 4f);
         }
 
+        private bool _frozenForMeeting;
+
         void Update()
         {
             if (Data.GlobalVariables.IsStopped) return;
             RemoveExpiredNameTags();
             Assistence ??= LLMDefaultAssistence.GetAssistenceByRole(this);
+
+            if (Utils.IsMeeting || Utils.IsExiling)
+            {
+                if (!_frozenForMeeting)
+                {
+                    _frozenForMeeting = true;
+                    CancelCurrentTask();
+                    ResetPath(true);
+                }
+                if (_chatService == null) InstanceLlmChatService();
+                if (Utils.IsMeeting) _chatService.Update();
+                return;
+            }
+            _frozenForMeeting = false;
+
             CheckCurrentTask();
             if (HasPath && !_doingTask)
             {

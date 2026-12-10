@@ -24,8 +24,11 @@ namespace AMG.AI.Services.ChatService.Llm
             new(StringComparer.OrdinalIgnoreCase);
 
         public static IReadOnlyCollection<CommandClass> All => Commands.Values;
-        public static IReadOnlyCollection<CommandClass> MeetingCommands => (IReadOnlyCollection<CommandClass>)Commands.Values.Where(c => c.ShowType == LlmCommandShowTypeEnum.MeetingOnly || c.ShowType == LlmCommandShowTypeEnum.MeetingLessInformation);
-        public static IReadOnlyCollection<CommandClass> InGameOnly => (IReadOnlyCollection<CommandClass>)Commands.Values.Where(c => c.ShowType == LlmCommandShowTypeEnum.InGameOnly || c.ShowType == LlmCommandShowTypeEnum.InGameLessInformation);
+
+        public static IReadOnlyCollection<CommandClass> MeetingCommands =>
+            [.. Commands.Values.Where(c => c.ShowType != LlmCommandShowTypeEnum.InGameOnly)];
+        public static IReadOnlyCollection<CommandClass> InGameCommands =>
+            [.. Commands.Values.Where(c => c.ShowType != LlmCommandShowTypeEnum.MeetingOnly)];
 
         public static void RegisterAll(Assembly assembly)
         {

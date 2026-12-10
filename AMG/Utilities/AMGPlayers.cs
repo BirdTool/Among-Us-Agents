@@ -123,7 +123,7 @@ namespace AMG.Utilities
         {
             PlayerId = player.PlayerId;
             PlayerName = player.Data.PlayerName;
-            PlayerColour = Utils.Colours.ColourOf(player.Data.ColorName);
+            _colour = Utils.Colours.ColourOf(player.Data.ColorName);
             ClientId = player.GetClientId();
             FirstRole = player.Data.Role != null ? player.Data.Role.Role : RoleTypes.Crewmate;
             _lastKnownRole = FirstRole;
@@ -132,7 +132,20 @@ namespace AMG.Utilities
         public byte PlayerId { get; }
         public string PlayerName { get; }
         // the game writes colours as "(Rose)": stored without the parentheses
-        public string PlayerColour { get; }
+        // Freeplay registers players before their colour is set ("???"): fetch it again until it is real.
+        private string _colour;
+        public string PlayerColour
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(_colour) || _colour.Contains('?'))
+                {
+                    var data = Player?.Data;
+                    if (data != null) _colour = Utils.Colours.ColourOf(data.ColorName);
+                }
+                return _colour;
+            }
+        }
         public int ClientId { get; }
         public RoleTypes FirstRole { get; }
 

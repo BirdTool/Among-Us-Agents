@@ -14,6 +14,10 @@ namespace AMG.Utilities
             public static List<RoundDeadBody> CurrentRoundDeadBodies => CurrentRound?.Bodies;
             public static int CurrentRoundNumber => CurrentRound?.Number ?? -1;
 
+            public static GameRound DiscussedRound
+                => (IsMeeting || IsExiling) && Rounds.Count >= 2 ? Rounds[^2] : CurrentRound;
+            public static int DiscussedRoundNumber => DiscussedRound?.Number ?? -1;
+
             public static void AddRound()
             {
                 int roundNumber = Rounds.Count + 1;
@@ -37,6 +41,7 @@ namespace AMG.Utilities
     {
         public int Number;
         public List<RoundDeadBody> Bodies = [];
+        public byte? MeetingCalledBy; // who reported a body or pressed the button to end this round (the meeting screen shows it)
     }
 
     public class RoundDeadBody

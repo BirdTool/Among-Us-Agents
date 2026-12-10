@@ -62,6 +62,8 @@ namespace AMG.Models.LLMAssistence
                 PhaseUntil = Time.time + Mathf.Clamp(Utils.GetDisturbTime(TIME_TO_REPORT, DISTURB_TIME_TO_REPORT), MIN_OBSERVE_BODY, MAX_OBSERVE_BODY)
             };
             CurrentBodyReaction = st;
+            Brain.AddObservation($"Found the dead body of {LookOf(body.PlayerId)}" +
+                                 (scene.VentLook is byte v ? $" (right before, saw {LookOf(v)} using a vent nearby)" : ""), body.Position, true);
             LogManager.LogDebug($"[LLM-Assistence] [Body] Found {LookOf(body.PlayerId)} in {scene.Room}");
 
             return () => StepBodyReaction(st);
@@ -116,7 +118,11 @@ namespace AMG.Models.LLMAssistence
                     return false;
 
                 case BodyPhase.Follow:
-                    if (FollowStep(st.Follow, st)) SetBodyPhase(st, BodyPhase.Report, REPORT_TIMEOUT);
+                    if (FollowStep(st.Follow, st))
+                    {
+                        Brain.AddObservation($"Stopped following {LookOf(ApparentId(st.Follow.Control))} and went back to report the body", Brain.Vector2Position, true);
+                        SetBodyPhase(st, BodyPhase.Report, REPORT_TIMEOUT);
+                    }
                     return false;
 
                 case BodyPhase.Report:
@@ -134,7 +140,7 @@ namespace AMG.Models.LLMAssistence
             scene.Evaluate(w => CalculateChanceOfBeShapeshifter(w.Visible ? w.Control : null, w.Look), KnownDead);
 
             string situation = scene.Describe(LookOf, ShapeshiftDurationToWait);
-            Brain.AddObservation(situation.Split('\n')[0] + $" Confidence to report: {scene.Level}.", scene.Body.Position);
+            Brain.AddObservation(scene.Summary(LookOf), scene.Body.Position, true);
             LogManager.LogDebug($"[LLM-Assistence] [Body] {scene.Level} ({scene.Confidence:F2}) cues: {string.Join(",", scene.SceneCues)}");
 
             if (scene.Level == BodyConfidenceLevel.High)
@@ -168,6 +174,16 @@ namespace AMG.Models.LLMAssistence
         protected virtual void ApplyBodyReaction(BodyReactionState st, BodyReaction reaction, string source)
         {
             LogManager.LogDebug($"[LLM-Assistence] [Body] {source}: {reaction}");
+            string why = string.IsNullOrWhiteSpace(reaction.Reason) ? "" : $" ({reaction.Reason})";
+            string bodyLook = LookOf(st.Scene.Body.PlayerId);
+            string text = reaction.Kind switch
+            {
+                BodyReactionKind.Wait => $"Decided to wait near the body of {bodyLook} for {Mathf.Clamp(reaction.Seconds, 1.5f, 15f):F0}s before reporting{why}",
+                BodyReactionKind.Follow => $"Decided to follow Person {reaction.Person} before reporting the body of {bodyLook}{why}",
+                BodyReactionKind.Leave => $"Walked away from the body of {bodyLook} without reporting it{why}",
+                _ => null // the report itself is logged when it happens
+            };
+            if (text != null) Brain.AddObservation(text, st.Scene.Body.Position, true);
 
             switch (reaction.Kind)
             {

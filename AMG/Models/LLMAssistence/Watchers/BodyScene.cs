@@ -206,6 +206,27 @@ namespace AMG.Models.LLMAssistence
         public BodyWitness LikelyShapeshifter(float threshold = 0.6f)
             => Witnesses.Where(w => w.ShapeshifterChance >= threshold).OrderByDescending(w => w.ShapeshifterChance).FirstOrDefault();
 
+        public string Summary(System.Func<byte, string> Look)
+        {
+            var parts = new List<string>();
+            foreach (var w in Witnesses)
+            {
+                var what = new List<string>();
+                if (w.Cues.Contains(BodyCue.SawTransform)) what.Add("changed look");
+                if (w.Cues.Contains(BodyCue.DeadPlayerWalking)) what.Add("looks like a dead player");
+                if (w.Cues.Contains(BodyCue.DuplicateLooks)) what.Add("someone else had the same look");
+                if (w.Cues.Contains(BodyCue.StandingOnBody)) what.Add("standing on the body");
+                if (w.Cues.Contains(BodyCue.DancingOnBody)) what.Add("moving around the body");
+                if (w.Cues.Contains(BodyCue.RunningAway)) what.Add("walking away from the body");
+                if (w.Cues.Contains(BodyCue.CameFromBody)) what.Add("came from the body's direction");
+                parts.Add(what.Count > 0 ? $"{Look(w.Look)} ({string.Join(", ", what)})" : Look(w.Look));
+            }
+
+            string near = parts.Count > 0 ? $" People in sight: {string.Join("; ", parts)}." : " Nobody else in sight.";
+            string crowd = SceneCues.Contains(BodyCue.CrowdWaiting) ? " Several people were standing back from the body, waiting." : "";
+            return $"At the body of {Look(Body.PlayerId)} in {Room}:{near}{crowd}";
+        }
+
         public string Describe(System.Func<byte, string> Look, float? shapeshiftDuration)
         {
             var sb = new StringBuilder();

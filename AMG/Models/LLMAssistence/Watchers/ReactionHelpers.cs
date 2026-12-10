@@ -70,6 +70,11 @@ namespace AMG.Models.LLMAssistence
             {
                 StopMoving();
                 var result = Brain.SafeReportBody(body);
+                if (result == ReportDeadBodyRpcEnums.SUCCESS)
+                {
+                    body.ReportedByPlayerId ??= Brain.AgentId; // the ReportDeadBody patch also sets it
+                    Brain.AddObservation($"You reported the dead body of {LookOf(body.PlayerId)}", body.Position, true);
+                }
                 if (result != ReportDeadBodyRpcEnums.ERROR_BodyTooFar)
                 {
                     if (result != ReportDeadBodyRpcEnums.SUCCESS)
