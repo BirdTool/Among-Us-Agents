@@ -11,6 +11,7 @@ namespace AMG.Enums
     public enum LlmConsumer
     {
         ChatService,
-        UnknowMessagesTrainering
+        UnknowMessagesTrainering,
+        InGame
     }
 }

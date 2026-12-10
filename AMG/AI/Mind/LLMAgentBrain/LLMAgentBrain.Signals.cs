@@ -24,12 +24,14 @@ namespace AMG.AI.Mind.LLMAgentBrain
             var AMGKiller = AMGPlayers.GetPlayer(signal.Killer);
             var AMGVictim = AMGPlayers.GetPlayer(signal.Target);
             AddSawKiling(AMGKiller, AMGVictim);
+            Assistence?.OnSawKill(signal);
         }
 
         private void OnVentSignalReceived(VentSignal signal)
         {
             var AMGVentPlayer = AMGPlayers.GetPlayer(signal.Player);
             AddSawPlayerVenting(signal.IsLeaving, AMGVentPlayer);
+            Assistence?.OnSawVent(signal);
         }
     }
 }

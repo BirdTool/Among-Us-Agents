@@ -96,6 +96,8 @@ namespace AMG.Models.LLMAssistence
         public virtual void OnMeetingStarted()
         {
             int round = Utils.Round.CurrentRoundNumber;
+            ResetSightingsForMeeting();
+            ResetBodyReactions();
 
             foreach (var (setting, lifetime) in LifetimeInMeetings)
             {
@@ -138,6 +140,7 @@ namespace AMG.Models.LLMAssistence
         public virtual void RegisterWatchers()
         {
             Watchers = [
+                KillWitnessWatcher, // before BodyWatcher: a kill it saw also leaves a body in sight
                 BodyWatcher
             ];
             _watchersRegistered = true;
@@ -148,9 +151,11 @@ namespace AMG.Models.LLMAssistence
             try
             {
                 if (!_watchersRegistered) RegisterWatchers();
+                SightingsTick();
                 ObserveTick();
                 RoleUpdate();
 
+                if (_watcherAction != null && InterruptForKill()) _watcherAction = null;
                 if (_watcherAction == null) ExecuteWatchers();
                 if (_watcherAction != null)
                 {

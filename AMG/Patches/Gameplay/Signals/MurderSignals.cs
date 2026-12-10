@@ -28,7 +28,7 @@ namespace AMG.Patches.Gameplay.Signals
                 shown = __instance;
             }
 
-            var killSignal = new KillSignal(shown, target, isDisguised, SendRealKillerForTests ? __instance : null);
+            var killSignal = new KillSignal(shown, target, isDisguised, SendRealKillerForTests ? __instance : null, __instance);
             SignalController.SendSignalRadiusCanSee(killSignal, __instance.transform.position, __instance);
         }
 

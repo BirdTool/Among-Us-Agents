@@ -46,6 +46,8 @@ namespace AMG.Interfaces
         void ClampValues();
         void ResetRoundSettings();
         void OnMeetingStarted(); // expires the settings that outlived their number of meetings
+        void OnSawKill(AMG.Models.Signals.KillSignal signal); // only signals the agent could see
+        void OnSawVent(AMG.Models.Signals.VentSignal signal);
         string Guidance(IGuidance guidance);
     }
 }
