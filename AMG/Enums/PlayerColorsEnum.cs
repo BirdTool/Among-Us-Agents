@@ -14,11 +14,12 @@ namespace AMG.Enums
         Brown,  
         Cyan,   
         Lime,   
-        Gray,  
         Maroon, 
-        Banana, 
-        Tan,    
         Rose,   
-        Coral   
+        Banana, 
+        Gray,   
+        Tan,    
+        Coral,  
+        Fortegreen
     }
 }

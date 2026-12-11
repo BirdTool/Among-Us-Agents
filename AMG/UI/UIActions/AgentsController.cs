@@ -132,6 +132,7 @@ public static class AgentsController
         }
 
         agentComponent.SetColor(playerInfo.DefaultOutfit.ColorId);
+        AMGPlayers.Register(agentComponent); // replaces the entry RoomsPlayerTracker may have made before name/colour
 
         AgentData agentData = new() { Name = name };
         AgentManager.AddAgent(agentComponent, agentData);

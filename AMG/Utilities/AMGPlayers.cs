@@ -122,26 +122,36 @@ namespace AMG.Utilities
         public AMGPlayerData(PlayerControl player)
         {
             PlayerId = player.PlayerId;
-            PlayerName = player.Data.PlayerName;
-            _colour = Utils.Colours.ColourOf(player.Data.ColorName);
+            _name = player.Data.PlayerName;
+            _colour = Utils.Colours.ColourOf(player);
             ClientId = player.GetClientId();
             FirstRole = player.Data.Role != null ? player.Data.Role.Role : RoleTypes.Crewmate;
             _lastKnownRole = FirstRole;
         }
 
         public byte PlayerId { get; }
-        public string PlayerName { get; }
-        // the game writes colours as "(Rose)": stored without the parentheses
-        // Freeplay registers players before their colour is set ("???"): fetch it again until it is real.
+
+        private string _name;
+        public string PlayerName
+        {
+            get
+            {
+                string live = Data?.PlayerName;
+                if (!string.IsNullOrEmpty(live)) _name = live;
+                return _name;
+            }
+        }
+
         private string _colour;
         public string PlayerColour
         {
             get
             {
-                if (string.IsNullOrEmpty(_colour) || _colour.Contains('?'))
+                var outfit = Data?.DefaultOutfit;
+                if (outfit != null)
                 {
-                    var data = Player?.Data;
-                    if (data != null) _colour = Utils.Colours.ColourOf(data.ColorName);
+                    string live = Utils.Colours.ColourOfId(outfit.ColorId);
+                    if (live.Length > 0) _colour = live;
                 }
                 return _colour;
             }
