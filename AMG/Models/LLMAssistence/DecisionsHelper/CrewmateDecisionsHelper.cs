@@ -111,7 +111,7 @@ namespace AMG.Models.LLMAssistence.DecisionsHelper
             bool allTasksDone = brain.ArtificialTasks != null && brain.ArtificialTasks.All(t => t.IsCompleted);
             if (allTasksDone)
             {
-                score += 0.30f;
+                score += 0.22f;
             }
 
             return score;

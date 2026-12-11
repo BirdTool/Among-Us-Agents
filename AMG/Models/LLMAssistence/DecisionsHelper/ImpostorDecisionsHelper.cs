@@ -68,7 +68,7 @@ namespace AMG.Models.LLMAssistence.DecisionsHelper
 
             if (brain.NearbyPlayersInVision.Count == 0)
             {
-                score += 0.20f;
+                score += 0.08f;
             }
 
             return score;

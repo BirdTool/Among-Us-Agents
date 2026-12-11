@@ -11,7 +11,8 @@ namespace AMG.AI.Control.AgentController
         public List<Waypoint> CurrentPath { get; protected set; } = null;
         public int CurrentPathIndex { get; protected set; } = 0;
         protected const float ComfortFactor = 0.95f;
-        protected float Speed => Agent.MyPhysics.Speed * 1.75f * ComfortFactor;
+        public float SpeedMultiplier { get; set; } = 1f;
+        protected float Speed => Agent.MyPhysics.Speed * 1.75f * ComfortFactor * SpeedMultiplier;
 
         protected Vector2 LastPosition = Vector2.zero;
         protected float StuckTimer = 0f;
@@ -170,6 +171,7 @@ namespace AMG.AI.Control.AgentController
             CurrentPath = null;
             CurrentPathIndex = 0;
             IsEvading = false;
+            SpeedMultiplier = 1f;
 
             SetVelocity(Vector2.zero);
 

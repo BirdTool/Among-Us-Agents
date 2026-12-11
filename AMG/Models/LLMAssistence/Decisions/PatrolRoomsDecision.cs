@@ -49,16 +49,12 @@ namespace AMG.Models.LLMAssistence
 
             foreach (var room in validRooms)
             {
-                bool recentlyCompleted = _lastCompletedPatrolRoom == room
-                    && (Time.time - _lastCompletedPatrolTime < 10f)
-                    && validRooms.Count > 1;
-
-                if (recentlyCompleted)
+                if (_lastCompletedPatrolRoom == room && validRooms.Count > 1)
                     continue;
 
                 float score = hasExplicitPatrol
-                    ? Mathf.Lerp(0.35f, 0.65f, ExploreFocus)
-                    : Mathf.Lerp(0.15f, 0.45f, ExploreFocus);
+                    ? Mathf.Lerp(0.20f, 0.45f, ExploreFocus)
+                    : Mathf.Lerp(0.02f, 0.22f, ExploreFocus);
 
                 if (TryGetRoomPosition(room, out Vector2 roomPos))
                 {
@@ -68,7 +64,7 @@ namespace AMG.Models.LLMAssistence
 
                 if (CurrentPatrolRoom == room)
                 {
-                    score += 0.18f;
+                    score += 0.08f;
                 }
 
                 if (score > bestScore)
@@ -95,7 +91,7 @@ namespace AMG.Models.LLMAssistence
 
             if (_currentDecisionType == AgentDecisionType.PatrolRooms)
             {
-                bestScore += CurrentDecisionWeigh * 0.85f;
+                bestScore += CurrentDecisionWeigh * 0.4f;
             }
 
             float finalScore = Mathf.Clamp(bestScore, 0f, 1f);
