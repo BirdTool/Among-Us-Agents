@@ -125,6 +125,8 @@ namespace AMG.AI.Mind.LLMAgentBrain
 
         public bool IsDoingTask => _doingTask;
 
+        public bool IsInTaskRange(ArtificialTask task) => CanExecuteTask(task);
+
         private static string GetTaskLabel(ArtificialTask task) =>
             task?.Task != null ? task.Task.TaskType.ToString() : $"#{task?.Id}";
 
