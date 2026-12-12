@@ -25,6 +25,8 @@ namespace AMG.Patches.RoundPatches
             ShipStartedAt = Time.time;
             AMG.Patches.Gameplay.Signals.VentSignals.Reset();
             AMG.AI.Navigation.WaypointManager.LoadWaypoints();
+            // the HUD can start before the ship: its Initialize found no console. The consoles exist now.
+            AMG.Utilities.MapUtils.TasksUtils.TaskConsoleRegistry.Initialize();
             Pathfinder.Initialize();
             MeetingTranscriptService.Reset();
 

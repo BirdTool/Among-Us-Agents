@@ -9,7 +9,7 @@ namespace AMG.Models.LLMAssistence
     {
         protected virtual LlmCalculatedDecision CalculateDoTaskDecision()
         {
-            var uncompletedTasks = Brain.ArtificialTasks?.Where(t => !t.IsCompleted).ToList();
+            var uncompletedTasks = Brain.ArtificialTasks?.Where(t => !t.IsCompleted && Time.time >= t.BlockedUntil).ToList();
             if (uncompletedTasks == null || uncompletedTasks.Count == 0)
             {
                 CurrentTargetTask = null;

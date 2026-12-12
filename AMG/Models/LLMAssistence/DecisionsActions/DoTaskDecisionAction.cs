@@ -16,7 +16,15 @@ namespace AMG.Models.LLMAssistence
         protected const float TASK_APPROACH_ZONE = 4f;     // only watches the last few meters
         protected const float TASK_DIRECTION_EPSILON = 0.15f; // ignores jitter smaller than this
         protected const int TASK_MAX_REVERSALS = 2;        // closer, farther, closer, farther... -> stop
-        protected const float TASK_MAX_TIME_IN_ZONE = 4f;  // in range for this long without starting -> stop
+        protected const float TASK_MAX_TIME_IN_ZONE = 4f;  // close enough for this long without starting -> stop
+
+        // Close enough to start the task. The task is a timer, so this is only about how it looks to the other players.
+        protected const float TASK_REACH_DISTANCE = 1.0f;      // the walk ended: start if the console is this close...
+        protected const float TASK_NODE_ARRIVAL = 0.5f;        // ...or if it is standing on the console's own waypoint (console in a niche)
+        protected const float TASK_STUCK_START_DISTANCE = 1.0f; // back-and-forth / loitering only starts the task this close
+        protected const float TASK_MAX_APPROACH_SECONDS = 12f; // in the approach zone this long without starting -> give the task up
+        protected const float TASK_GIVE_UP_BLOCK_SECONDS = 25f;
+        protected const float TASK_ROOM_NODE_MAX_DISTANCE = 2f;
 
         protected float _nextPathCheck = 0f;
         protected Func<bool> _taskFunction;
@@ -27,6 +35,12 @@ namespace AMG.Models.LLMAssistence
         private int _approachDirection;  // -1 getting closer, +1 getting farther, 0 unknown
         private int _approachReversals;
         private float? _approachInRangeSince;
+        private float? _approachZoneSince;
+        private float _approachLastCallAt;
+
+        private ArtificialTask _nodeForTask;
+        private Vector2 _nodeForPosition;
+        private Waypoint _nodeForTaskValue;
 
         protected void ResetTaskActionState()
         {
@@ -43,26 +57,60 @@ namespace AMG.Models.LLMAssistence
             _approachDirection = 0;
             _approachReversals = 0;
             _approachInRangeSince = null;
+            _approachZoneSince = null;
         }
 
         protected float DistanceToTask(ArtificialTask task)
         {
-            Vector2 pos = Brain.Vector2Position;
-            if (task.IsImpostorTask)
+            var step = task.GetCurrentStepTaskPosition();
+            return step == null ? float.MaxValue : Vector2.Distance(Brain.Vector2Position, step.Position);
+        }
+
+        protected Waypoint GetTaskApproachNode(ArtificialTask task, Vector2 consolePosition)
+        {
+            if (_nodeForTask == task && _nodeForTaskValue != null && Vector2.Distance(_nodeForPosition, consolePosition) < 0.01f)
+                return _nodeForTaskValue;
+
+            Waypoint node = consolePosition.GetClosestNode();
+
+            if (!task.IsImpostorTask && node != null && task.Task != null)
             {
-                var step = task.GetCurrentStepTaskPosition();
-                return step == null ? float.MaxValue : Vector2.Distance(pos, step.Position);
+                var console = TaskConsoleRegistry.GetConsoles(task.Task.TaskType)
+                    .FirstOrDefault(c => Vector2.Distance(c.Position, consolePosition) < 0.1f);
+
+                if (console != null && console.Room != SystemTypes.Hallway && node.Room != console.Room)
+                {
+                    Waypoint inside = null;
+                    float best = TASK_ROOM_NODE_MAX_DISTANCE;
+                    foreach (var wp in WaypointManager.AllWaypoints)
+                    {
+                        if (wp.Room != console.Room) continue;
+                        float d = Vector2.Distance(wp.Position, consolePosition);
+                        if (d < best) { best = d; inside = wp; }
+                    }
+
+                    if (inside != null)
+                    {
+                        LogManager.LogDebug($"[LLM-Assistence] [Task] {task.Task.TaskType}: closest waypoint is in {node.Room}, walking to the one in {console.Room} instead");
+                        node = inside;
+                    }
+                }
             }
 
-            float best = float.MaxValue;
-            foreach (var loc in task.GetSafeTaskLocations())
-                best = Mathf.Min(best, Vector2.Distance(pos, loc));
-            return best;
+            _nodeForTask = task;
+            _nodeForPosition = consolePosition;
+            _nodeForTaskValue = node;
+
+            if (node != null)
+                LogManager.LogDebug($"[LLM-Assistence] [Task] {task.Task?.TaskType} step {task.CurrentStep}: {task.GetSafeTaskLocations().Count} valid console(s), " +
+                                    $"going to the one at {consolePosition}, waypoint in {node.Room} {Vector2.Distance(node.Position, consolePosition):F2} away");
+            return node;
         }
 
         protected virtual bool IsStuckApproachingTask(ArtificialTask task)
         {
-            if (_approachTask != task) ResetTaskApproach(task);
+            if (_approachTask != task || Time.time - _approachLastCallAt > 1f) ResetTaskApproach(task);
+            _approachLastCallAt = Time.time;
 
             float dist = DistanceToTask(task);
             if (dist > TASK_APPROACH_ZONE)
@@ -70,6 +118,8 @@ namespace AMG.Models.LLMAssistence
                 ResetTaskApproach(task);
                 return false;
             }
+
+            _approachZoneSince ??= Time.time;
 
             if (_approachLastDist != float.MaxValue && Mathf.Abs(dist - _approachLastDist) >= TASK_DIRECTION_EPSILON)
             {
@@ -83,7 +133,7 @@ namespace AMG.Models.LLMAssistence
                 _approachLastDist = dist;
             }
 
-            if (Brain.IsInTaskRange(task)) _approachInRangeSince ??= Time.time;
+            if (dist <= TASK_STUCK_START_DISTANCE) _approachInRangeSince ??= Time.time;
             else _approachInRangeSince = null;
 
             bool loitering = _approachInRangeSince.HasValue && Time.time - _approachInRangeSince.Value >= TASK_MAX_TIME_IN_ZONE;
@@ -99,6 +149,19 @@ namespace AMG.Models.LLMAssistence
             _taskFunction = Brain.StartTask(task);
             ResetTaskApproach(task);
             return false;
+        }
+
+        // It has been around the console for too long and still cannot get close enough: drop the task for a while
+        // (DoTaskDecision skips blocked tasks) instead of walking around it forever.
+        private bool GiveUpTask(ArtificialTask task)
+        {
+            LogManager.LogDebug($"[LLM-Assistence] [Task] gave up {task.Task?.TaskType}: {Time.time - (_approachZoneSince ?? Time.time):F0}s around it, " +
+                                $"dist {DistanceToTask(task):F2}, reversals {_approachReversals}. Blocked for {TASK_GIVE_UP_BLOCK_SECONDS:F0}s");
+            task.BlockedUntil = Time.time + TASK_GIVE_UP_BLOCK_SECONDS;
+            Brain.ResetPath();
+            ResetTaskActionState();
+            ResetTaskApproach(null);
+            return true;
         }
 
         protected virtual bool DoTaskAction(ArtificialTask task)
@@ -128,7 +191,7 @@ namespace AMG.Models.LLMAssistence
                 p1 != null && p2 != null && Utils.IsCloseToLocation(p1, p2, DISTANCE_CLOSE_TO_TASK);
 
             var taskPosition = task.GetCurrentStepTaskPosition();
-            Waypoint wayPosition = taskPosition.Position.GetClosestNode();
+            Waypoint wayPosition = GetTaskApproachNode(task, taskPosition.Position);
 
             if (task.IsNearCurrentStep(Brain.Vector2Position, DISTANCE_CLOSE_TO_TASK))
             {
@@ -138,15 +201,24 @@ namespace AMG.Models.LLMAssistence
             }
 
 
-            if (IsStuckApproachingTask(task) && Brain.IsInTaskRange(task))
+            float distToConsole = DistanceToTask(task);
+
+            bool stuck = IsStuckApproachingTask(task);
+            if (stuck && distToConsole <= TASK_STUCK_START_DISTANCE)
                 return StartTaskHere(task, _approachReversals >= TASK_MAX_REVERSALS ? "back and forth" : "loitering");
+
+            if (_approachZoneSince.HasValue && Time.time - _approachZoneSince.Value >= TASK_MAX_APPROACH_SECONDS)
+                return GiveUpTask(task);
 
             if (!Brain.HasPath)
             {
-                if (Brain.IsInTaskRange(task)) return StartTaskHere(task, "path ended in range");
+                // the walk ended: it is at the console, or standing on the console's own waypoint
+                bool onNode = wayPosition != null && Vector2.Distance(Brain.Vector2Position, wayPosition.Position) <= TASK_NODE_ARRIVAL;
+                if (distToConsole <= TASK_REACH_DISTANCE || onNode)
+                    return StartTaskHere(task, "path ended at the console");
 
                 var path = Pathfinder.FindPath(Brain.WaypointPosition, wayPosition, out float _);
-                if (path == null || !path.Any()) return true;
+                if (path == null || !path.Any()) return GiveUpTask(task); // no way to it: do something else, do not stand here
                 Brain.CommandGoToPath(path);
                 _nextPathCheck = Time.time + PATH_INTERVAL_CHECK;
                 return false;
@@ -157,7 +229,7 @@ namespace AMG.Models.LLMAssistence
                 if (!IsClose(Brain.CurrentPath.Last(), wayPosition))
                 {
                     var path = Pathfinder.FindPath(Brain.WaypointPosition, wayPosition, out float _);
-                    if (path == null || !path.Any()) return true;
+                    if (path == null || !path.Any()) return GiveUpTask(task);
                     Brain.CommandGoToPath(path);
                 }
                 _nextPathCheck = Time.time + PATH_INTERVAL_CHECK;
