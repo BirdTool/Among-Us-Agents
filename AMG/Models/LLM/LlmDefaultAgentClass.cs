@@ -197,6 +197,9 @@ namespace AMG.Models.LLM
             return string.IsNullOrWhiteSpace(notes) ? string.Empty : $"Your notes (written by you in earlier turns):\n{notes}\n";
         }
 
+        // The short summary the agent wrote of every earlier meeting (getMeetingSummary gives the detailed one).
+        protected virtual string GetMeetingSummariesInfo(LlmChatService service) => service.GetSummariesInfo();
+
         protected virtual bool FullTimeline => true;
 
         protected virtual string GetRoundInfo(LlmChatService service)
@@ -283,6 +286,7 @@ namespace AMG.Models.LLM
             Add(GetMeetingInfo(ctx.Service));
             Add(GetRoundInfo(ctx.Service));
             Add(GetNotesInfo(ctx.Service));
+            Add(GetMeetingSummariesInfo(ctx.Service));
             Add(GetTeamInfo(ctx.Service));
             Add(GetVotingRules(ctx.Service));
             Add(GetCommandsInfo(ctx));

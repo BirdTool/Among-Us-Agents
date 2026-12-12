@@ -17,6 +17,10 @@ namespace AMG.Patches.RoundPatches
             AMG.Utilities.LogManager.LogDebug(result.EjectedId is byte id
                 ? $"[EjectionTracker] Meeting #{result.Number}: player {id} was ejected (overruled={wasOverruled}, confirmEjects={result.ConfirmEjects}, wasImpostor={(result.EjectedWasImpostor?.ToString() ?? "not revealed")})."
                 : $"[EjectionTracker] Meeting #{result.Number}: nobody was ejected (tie={tie}).");
+
+            // each LLM agent writes down the meeting that just ended (short + detailed summary)
+            foreach (var brain in AMG.Utilities.Utils.GetAllLlmAgentBrain())
+                brain._chatService?.OnMeetingEnded(result);
         }
     }
 }

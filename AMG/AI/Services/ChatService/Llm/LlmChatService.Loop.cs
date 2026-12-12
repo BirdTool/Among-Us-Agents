@@ -36,6 +36,7 @@ namespace AMG.AI.Services.ChatService.Llm
             _meetingStartedAt = Time.time;
             _votedFor = null;
             _votingOpenedAt = -1f;
+            _thoughts.Clear();
             ClearOutbox();
 
             foreach (var run in _runs) run.Agent.Cancel();
@@ -59,6 +60,9 @@ namespace AMG.AI.Services.ChatService.Llm
             ClearOutbox();
             Mailbox.Clear();
             _notes.Clear();
+            _thoughts.Clear();
+            _summaries.Clear();
+            CancelAllSummaryJobs();
         }
 
         public void Update()
@@ -168,6 +172,7 @@ namespace AMG.AI.Services.ChatService.Llm
             run.Requests++;
             var turn = result.Turn;
             ChatDbg($"[{agent.AgentName}] {turn.Reasoning}");
+            AddThought(agent.AgentName, turn.Reasoning);
             SaveNotes(agent.AgentName, turn.Notes);
 
             if (turn.Commands.Count == 0)

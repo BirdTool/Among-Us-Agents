@@ -44,6 +44,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
                     ResetPath(true);
                 }
                 if (_chatService == null) InstanceLlmChatService();
+                _chatService.PumpSummaries();   // the summary of the meeting that just ended arrives while the exile plays
                 if (Utils.IsMeeting) _chatService.Update();
                 return;
             }
@@ -76,6 +77,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
 
             if (_chatService == null) InstanceLlmChatService();
 
+            _chatService.PumpSummaries();
             if (Utils.IsMeeting) _chatService.Update();
 
             Assistence?.Update();

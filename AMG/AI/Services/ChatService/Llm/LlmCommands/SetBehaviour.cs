@@ -29,7 +29,6 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
             if (ctx?.Brain?.Assistence == null)
                 return (false, "Assistence system is unavailable.");
 
-            // Sem argumentos: retorna a explicação dinâmica específica para o cargo atual
             if (args == null || args.Length == 0)
                 return (true, GetExplanation(ctx));
 
@@ -82,8 +81,12 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
         }
 
         public override string GetExplanation(LlmCommandContext ctx)
+            => IslessInformation ? LessExplanation : GetFullExplanation(ctx);
+
+        // The whole explanation, even while the meeting is on: the summary the agent writes when a meeting ends
+        // Lets it change the behaviour and needs to know every parameter.
+        public string GetFullExplanation(LlmCommandContext ctx)
         {
-            if (IslessInformation) return LessExplanation;
             var isImpostor = ctx.Brain.IsImpostor;
             var role = ctx.Brain.Agent.Data.RoleType;
             var a = ctx.Brain.Assistence;
