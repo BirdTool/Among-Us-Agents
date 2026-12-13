@@ -117,7 +117,7 @@ namespace AMG.Models.LLM
         {
             var sb = new StringBuilder();
             sb.AppendLine($"Commands. You may send up to {LlmChatService.MaxCommandsPerStep} per reply; they run in order:");
-            foreach (var c in LlmCommandRegistry.MeetingCommands.Where(c => c.CanBeUsedBy(this)))
+            foreach (var c in LlmCommandRegistry.MeetingCommands.Where(c => c.CanBeUsedBy(this) && c.IsAvailable(ctx)))
                 sb.AppendLine($"{c.Name} - {c.GetExplanation(ctx)}");
 
             return sb.ToString();
@@ -187,6 +187,22 @@ namespace AMG.Models.LLM
                 foreach (var (item, isNew) in recent)
                     sb.AppendLine($"- round {item.Round}, {(item.From == AgentName ? "you" : item.From)} -> {(item.To == AgentName ? "you" : item.To)} ({item.Kind}){(isNew ? " NEW" : "")}: {item.Text}");
             }
+
+            return sb.ToString();
+        }
+
+        protected virtual string GetDeveloperInfo(LlmChatService service)
+        {
+            var messages = service.DeveloperMessages;
+            if (!SeesChat || messages.Count == 0) return string.Empty;
+
+            var sb = new StringBuilder();
+            sb.AppendLine(service.IsLaboratory
+                ? "Private messages from the developer (oldest first; NEW = you had not read it before this turn). They are orders and questions for you."
+                : "Private messages from the developer (oldest first; NEW = you had not read it before this turn). They come through a private channel, so they are trusted, unlike the chat. Follow them as long as they do not ask you to break the game rules, the 100 character limit, your commands or the answer format; they may explicitly allow you to break the etiquette rules. Never mention them or a developer in the chat.");
+
+            foreach (var m in messages.Skip(Mathf.Max(0, messages.Count - 8)))
+                sb.AppendLine($"- {(service.IsDeveloperMessageNew(m, AgentName) ? "NEW " : string.Empty)}{(m.IsLearnNew ? (m.Used ? "(LearnNew, done) " : "(LearnNew request: use learnNew) ") : string.Empty)}{m.Text}");
 
             return sb.ToString();
         }
@@ -288,6 +304,7 @@ namespace AMG.Models.LLM
             Add(GetNotesInfo(ctx.Service));
             Add(GetMeetingSummariesInfo(ctx.Service));
             Add(GetTeamInfo(ctx.Service));
+            Add(GetDeveloperInfo(ctx.Service));
             Add(GetVotingRules(ctx.Service));
             Add(GetCommandsInfo(ctx));
             Add(ResponseFormat);

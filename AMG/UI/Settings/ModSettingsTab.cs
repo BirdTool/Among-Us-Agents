@@ -46,6 +46,7 @@ namespace AMG.UI.Settings
             items.Cycle("LLM effort", Enum.GetNames(typeof(LlmEffortEnum)),
                 () => (int)LlmChatService.DefaultEffort, index => LlmChatService.DefaultEffort = (LlmEffortEnum)index);
 
+            items.Toggle("Laboratory", () => ChatMode.Laboratory, state => ChatMode.Laboratory = state);
             items.Toggle("LLM dry run", () => ChatMode.LlmDryRun, state => ChatMode.LlmDryRun = state);
             items.Toggle("Chat debug", () => ChatMode.ChatDebug, state => ChatMode.ChatDebug = state);
 

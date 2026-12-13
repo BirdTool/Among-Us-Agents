@@ -15,6 +15,9 @@ namespace AMG.Patches
         {
             if (sourcePlayer == null || sourcePlayer.Data.IsDead) return;
 
+            // what the LLM tells the developer in a freeplay chat (LlmChatService.ShowToDeveloper) is not part of the meeting
+            if (chatText != null && chatText.StartsWith(AMG.AI.Services.ChatService.Llm.LlmChatService.FreePlayChatPrefix)) return;
+
             if (ChatMode.IsLlm)
             {
                 // The LLM reads the meeting through the transcript (own messages included, so it knows what it said).

@@ -13,5 +13,7 @@ namespace AMG.AI.Services.ChatService
 
         // The LLM prompts are built and logged, but no request is sent (nothing is spent). Every answer is an empty turn.
         public static bool LlmDryRun { get; set; } = false;
+
+        public static bool Laboratory { get; set; } = false;
     }
 }

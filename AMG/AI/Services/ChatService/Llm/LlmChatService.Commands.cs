@@ -34,6 +34,8 @@ namespace AMG.AI.Services.ChatService.Llm
         public bool CanBeUsedBy(AMG.Models.LLM.LlmDefaultAgentClass agent)
             => AllowedModels == null || AllowedModels.Length == 0 || AllowedModels.Any(t => t.IsInstanceOfType(agent));
  
+        public virtual bool IsAvailable(LlmCommandContext ctx) => true;
+
         public abstract (bool success, string message) Execute(LlmCommandContext ctx, string[] args);
         public virtual string GetExplanation(LlmCommandContext ctx = null)
         {

@@ -54,31 +54,6 @@ public partial class AMGPlugin : BasePlugin
         LlmApiKeyLoader.LoadKeys();
         MessageServiceClass.StartListening();
         LlmCommandRegistry.RegisterAll(typeof(AMGPlugin).Assembly);
-        // MessageServiceClass.OnReceive += OnMessageReceived;
+        PrivateMessagesRouter.Initialize();
     }
-
-    /*
-    private void OnMessageReceived(PrivateMessageModel message)
-    {
-        LogManager.LogInfo($"[Messages] Received new message from {message.Sender}: {message.Content}");
-
-        var self = Utils.Players.LocalPlayer;
-        var selfBrain = self?.GetComponent<StructuredAgentBrain>();
-        if (selfBrain != null)
-        {
-            if (selfBrain.LlmMeeting != null && ChatMode.IsLlm)
-            {
-                selfBrain.LlmMeeting.AddDirective(message.Content);
-            }
-            else
-            {
-                LogManager.LogWarning("[Messages] Message not delivered: the local agent is not in LLM mode.");
-            }
-        }
-        else
-        {
-            Utils.AddChatPrivate($"Message from the AI: {message.Content}");
-        }
-    }
-    */
 }

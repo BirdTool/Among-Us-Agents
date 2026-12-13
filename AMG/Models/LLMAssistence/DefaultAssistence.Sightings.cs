@@ -165,7 +165,7 @@ namespace AMG.Models.LLMAssistence
             Vector2 pos = player.GetTruePosition();
             TransformsSeen.Add(new TransformSighting { Control = player, From = from, To = to, Position = pos, Time = Time.time });
 
-            string text = $"Saw the player who looked like {LookOf(from)} turn into {LookOf(to)} (Shapeshifter)";
+            string text = $"Saw {LookOf(from)} SS into {LookOf(to)} (Shapeshifter)";
             AddObservation(null, to, pos.GetClosestNode().Room, pos, text, true, true);
         }
 
