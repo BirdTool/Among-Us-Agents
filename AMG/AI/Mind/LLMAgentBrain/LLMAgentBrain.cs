@@ -32,6 +32,11 @@ namespace AMG.AI.Mind.LLMAgentBrain
         void Update()
         {
             if (Data.GlobalVariables.IsStopped) return;
+            if (Utils.IsLobby)
+            {
+                OnLobbyUpdate();
+                return;
+            }
             RemoveExpiredNameTags();
             Assistence ??= LLMDefaultAssistence.GetAssistenceByRole(this);
 
