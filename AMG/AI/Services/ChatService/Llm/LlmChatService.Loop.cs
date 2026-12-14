@@ -48,7 +48,9 @@ namespace AMG.AI.Services.ChatService.Llm
             _meetingReady = true;
 
             // Laboratory: one agent that does everything and answers the developer, instead of the profile's agents
-            if (IsLaboratory)
+            if (Utils.IsLobby)
+                _runs.Add(new AgentRun(new LobbyAgent(EffortLevel)));
+            else if (IsLaboratory)
                 _runs.Add(new AgentRun(new LaboratoryAgent(EffortLevel)));
             else
                 foreach (var create in Profile.Agents)
@@ -163,7 +165,7 @@ namespace AMG.AI.Services.ChatService.Llm
 
         // A burst of chat messages costs one wake-up: wait until the chat is quiet (or enough messages piled up).
         private bool ChatIsReady(LlmDefaultAgentClass agent, int unseen)
-            => unseen >= 5 || SecondsIntoMeeting - LastMessageFromOthersAt() >= agent.ChatQuietSeconds;
+            => unseen >= 5 || SecondsSinceLastMessageFromOthers() >= agent.ChatQuietSeconds;
 
         private void OnTurn(AgentRun run, LlmCommandContext ctx, LlmTurnResult result)
         {
@@ -272,8 +274,20 @@ namespace AMG.AI.Services.ChatService.Llm
             return sb.ToString();
         }
 
-        // Messages in this meeting's chat written by someone else. The agent's own messages must not wake it
+        // Messages in this meeting's (or lobby's) chat written by someone else. The agent's own messages must not wake it
         // (it would answer itself forever).
+        private float SecondsSinceLastMessageFromOthers()
+        {
+            if (Utils.IsLobby)
+            {
+                uint me = Brain.Agent.NetId;
+                var last = LobbyTranscriptService.GetMessages().LastOrDefault(m => m.NetId != me);
+                return last == null ? float.MaxValue : Time.time - last.SentAt;
+            }
+
+            return SecondsIntoMeeting - LastMessageFromOthersAt();
+        }
+
         private float LastMessageFromOthersAt()
         {
             byte me = Brain.Agent.PlayerId;
@@ -282,8 +296,14 @@ namespace AMG.AI.Services.ChatService.Llm
 
         private int MessagesFromOthers()
         {
-            byte me = Brain.Agent.PlayerId;
-            return MeetingTranscriptService.GetCurrentMeetingMessages().Count(m => m.PlayerId != me);
+            if (Utils.IsLobby)
+            {
+                uint me = Brain.Agent.NetId;
+                return LobbyTranscriptService.GetMessages().Count(m => m.NetId != me);
+            }
+
+            byte myId = Brain.Agent.PlayerId;
+            return MeetingTranscriptService.GetCurrentMeetingMessages().Count(m => m.PlayerId != myId);
         }
     }
 }

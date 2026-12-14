@@ -7,6 +7,56 @@ using UnityEngine;
 
 namespace AMG.AI.Services.MeetingService
 {
+    public static class LobbyTranscriptService
+    {
+        private static readonly List<LobbyMessage> Messages = [];
+
+        public static void AddMessage(PlayerControl player, string message)
+        {
+            if (player == null) return;
+            Messages.Add(new LobbyMessage(player, message));
+        }
+
+        public static void AddMessage(uint netId, string message)
+        {
+            var player = Utils.Players.GetPlayerByNetId(netId);
+            if (player == null) return;
+            Messages.Add(new LobbyMessage(player, message));
+        }
+
+        public static List<LobbyMessage> GetMessages() => Messages;
+
+        public static string Transcript(uint? myNetId = null)
+        {
+            var sb = new StringBuilder();
+
+            sb.AppendLine("Start of Lobby");
+            sb.AppendLine("================");
+
+            foreach (var msg in Messages)
+            {
+                bool isMe = myNetId.HasValue && msg.NetId == myNetId.Value;
+                sb.AppendLine($"[{msg.TransformTimestamp}] (Id: {msg.PlayerId}) {msg.PlayerName} - {msg.ColourName}{(isMe ? " (YOU)" : "")}: {msg.Message}");
+            }
+
+            return sb.ToString();
+        }
+
+        public static void Reset() => Messages.Clear();
+    }
+
+    public class LobbyMessage(PlayerControl player, string message)
+    {
+        public uint NetId { get; } = player.NetId;
+        public byte PlayerId { get; } = player.PlayerId;
+        public string PlayerName { get; } = player.Data?.PlayerName ?? "unknown";
+        public string ColourName { get; } = Utils.Colours.ColourOf(player);
+        public string Message { get; } = message;
+        public DateTime Timestamp { get; } = DateTime.UtcNow;
+        public float SentAt { get; } = Time.time;
+        public string TransformTimestamp => Timestamp.ToString("HH:mm:ss");
+    }
+
     public static class MeetingTranscriptService
     {
         private static readonly List<MeetingTranscript> MeetingData = [];

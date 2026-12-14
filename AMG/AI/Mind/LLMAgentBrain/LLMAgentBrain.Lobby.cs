@@ -49,6 +49,9 @@ namespace AMG.AI.Mind.LLMAgentBrain
             {
                 HandleHostLobbyStart();
             }
+
+            if (_chatService == null) InstanceLlmChatService();
+            _chatService.Update();
         }
 
         private void StartIntelligentWandering()

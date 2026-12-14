@@ -77,7 +77,7 @@ namespace AMG.AI.Control.AgentController
 
         public ChatRpcEnums SafeSendChatNotExecute(string content)
         {
-            if (!Utils.IsMeeting || IsDead) return ChatRpcEnums.ERROR_IsNotInMeeting;
+            if ((!Utils.IsMeeting && !Utils.IsLobby) || IsDead) return ChatRpcEnums.ERROR_IsNotInMeeting;
             if (content.Length > 100) return ChatRpcEnums.ERROR_ContentIsBiggerThan100;
             if (string.IsNullOrEmpty(content)) return ChatRpcEnums.ERROR_ContentIsEmpty;
             if (Time.time - _lastMessage < 3f) return ChatRpcEnums.ERROR_InCooldown;

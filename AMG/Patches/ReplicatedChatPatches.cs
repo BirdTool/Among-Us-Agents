@@ -14,6 +14,12 @@ namespace AMG.Patches
         public static void ReceiveMessages(PlayerControl sourcePlayer, string chatText, bool censor, ChatController __instance)
         {
             if (sourcePlayer == null || sourcePlayer.Data.IsDead) return;
+            if (Utils.IsLobby)
+            {
+                LobbyTranscriptService.AddMessage(sourcePlayer, chatText);
+                return;
+            }
+            LobbyTranscriptService.Reset();
 
             // what the LLM tells the developer in a freeplay chat (LlmChatService.ShowToDeveloper) is not part of the meeting
             if (chatText != null && chatText.StartsWith(AMG.AI.Services.ChatService.Llm.LlmChatService.FreePlayChatPrefix)) return;
