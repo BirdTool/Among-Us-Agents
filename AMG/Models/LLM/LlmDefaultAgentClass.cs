@@ -242,8 +242,12 @@ namespace AMG.Models.LLM
             {
                 foreach (var b in bodies)
                     sb.AppendLine($"Body of {ColourOf(b.PlayerId)} found in {LocationOf(b.Position)}, "
-                        + (b.ReportedByPlayerId is byte by ? $"reported by {Who(by)}." : "not reported yet."));
+                        + (b.ReportedByPlayerId is byte by ? $"reported by {Who(by)}." : "not reported yet.")
+                        + (b.DiedDuringMeeting ? " This body appeared at the same moment as a meeting (game glitch): everybody was gathered around it, so who was near it proves nothing." : ""));
             }
+
+            if (PostMeetingGrace.LastMeetingWasQuick)
+                sb.AppendLine($"This meeting started only {PostMeetingGrace.LastMeetingGapSeconds:F0}s after the previous one ended. Everybody was still gathered in the cafeteria, so nobody had time to go anywhere: being in the same place, or having been last seen in the cafeteria, is NOT suspicious and not evidence.");
             else sb.AppendLine("No body is registered this round.");
 
             foreach (var m in AMGPlayers.Meetings)

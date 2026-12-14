@@ -20,7 +20,8 @@ namespace AMG.Patches.RoundPatches
                 PlayerId = target.PlayerId,
                 TimeOfDeath = Time.time,
                 Position = target.transform.position,
-                IsViper = isViper
+                IsViper = isViper,
+                DiedDuringMeeting = PostMeetingGrace.IsBusy
             });
         }
     }

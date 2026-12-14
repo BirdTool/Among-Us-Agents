@@ -21,6 +21,7 @@ namespace AMG.Patches.RoundPatches
         {
             Utils.Round.ClearRounds();
             Utils.Round.AddRound();
+            PostMeetingGrace.Reset();
             TaskAssignment.SetCommonTask();
             ShipStartedAt = Time.time;
             AMG.Patches.Gameplay.Signals.VentSignals.Reset();
@@ -69,6 +70,7 @@ namespace AMG.Patches.RoundPatches
         public static void MeetingHud_Start_Postfix()
         {
             AMG.Patches.Gameplay.Signals.VentSignals.Reset();
+            PostMeetingGrace.OnMeetingStart();
             Utils.Round.AddRound();
             AMGPlayers.BeginMeeting();
             var allStructuredBrains = Utils.GetAllStructuredAgentBrain();
@@ -84,6 +86,21 @@ namespace AMG.Patches.RoundPatches
                 brain.Assistence?.OnMeetingStarted();
 
             MeetingTranscriptService.AddNewMeetingData();
+        }
+
+        // The teleport of the meeting is about to happen: from here until the positions settle, nothing seen counts.
+        [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ReportDeadBody))]
+        [HarmonyPrefix]
+        public static void PlayerControl_ReportDeadBody_Prefix(NetworkedPlayerInfo target)
+        {
+            PostMeetingGrace.MarkReport();
+
+            // a kill right before the report (another body was reported at the same time): that body is glitched
+            var bodies = Utils.Round.CurrentRoundDeadBodies;
+            if (bodies == null) return;
+            foreach (var b in bodies)
+                if (b != null && (target == null || b.PlayerId != target.PlayerId) && b.TimeSinceDeath <= PostMeetingGrace.SimultaneousKillSeconds)
+                    b.DiedDuringMeeting = true;
         }
 
         [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ReportDeadBody))]

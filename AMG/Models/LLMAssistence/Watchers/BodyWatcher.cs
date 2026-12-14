@@ -43,6 +43,7 @@ namespace AMG.Models.LLMAssistence
         {
             if (Brain.IsDead || Brain.IsImpostor) return null; // impostors have their own role classes
             if (HasPendingKill) return null; // a kill it saw comes first and owns its body
+            if (PostMeetingGrace.IsUnreliable) return null; // the meeting teleport is still arriving: nothing around a body means anything yet
 
             var bodies = Brain.NearbyBodiesInVision;
             if (bodies == null || bodies.Count == 0) return null;
@@ -54,6 +55,16 @@ namespace AMG.Models.LLMAssistence
 
             _bodiesHandled.Add(body.PlayerId);
             Brain.CancelCurrentTask();
+
+            if (body.DiedDuringMeeting)
+            {
+                // glitched body (killed while a meeting was being called): everybody is around it, so do not
+                // study the scene or suspect anyone, just report it
+                var gst = new BodyReactionState(new BodyScene(body)) { Phase = BodyPhase.Report, PhaseUntil = Time.time + REPORT_TIMEOUT };
+                CurrentBodyReaction = gst;
+                Brain.AddObservation($"Found the body of {LookOf(body.PlayerId)}, which appeared right when a meeting started (game glitch): who was standing around it means nothing", body.Position, true);
+                return () => StepBodyReaction(gst);
+            }
 
             var scene = new BodyScene(body) { VentLook = LastVentNear(body.Position, 8f, VentMemory)?.ApparentId };
             var st = new BodyReactionState(scene)

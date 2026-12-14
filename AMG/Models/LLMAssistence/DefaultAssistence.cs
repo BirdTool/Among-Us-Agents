@@ -153,8 +153,17 @@ namespace AMG.Models.LLMAssistence
             try
             {
                 if (!_watchersRegistered) RegisterWatchers();
-                SightingsTick();
-                ObserveTick();
+                PostMeetingGrace.Tick();
+                if (PostMeetingGrace.IsUnreliable)
+                {
+                    // the meeting teleport is still arriving on this client: positions seen now are not movement
+                }
+                else
+                {
+                    Brain.LastGameplayPosition = Brain.Vector2Position;
+                    SightingsTick();
+                    ObserveTick();
+                }
                 RoleUpdate();
 
                 if (_watcherAction != null && InterruptForKill()) _watcherAction = null;

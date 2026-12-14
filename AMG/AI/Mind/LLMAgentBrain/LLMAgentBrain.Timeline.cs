@@ -63,7 +63,19 @@ namespace AMG.AI.Mind.LLMAgentBrain
 
         public void AddObservation(string text, Vector2 position, bool important = false) => RegisterTimelineEvent(text, position, important);
 
+        // Where the agent really was the last time the game was being played (not teleported by a meeting).
+        private Vector2? _lastGameplayPosition;
+        public Vector2 LastGameplayPosition
+        {
+            get => _lastGameplayPosition ?? Vector2Position;
+            set => _lastGameplayPosition = value;
+        }
+
+        // An event written while the meeting teleport happens would say the agent was in the cafeteria.
         private void RegisterTimelineEvent(string txt, Vector2 position, bool important = false)
-            => _timeline.Add((Utils.Round.CurrentRoundNumber, new LlmTimeline(txt, position, Vector2Position) { Important = important }));
+        {
+            Vector2 self = PostMeetingGrace.IsUnreliable ? LastGameplayPosition : Vector2Position;
+            _timeline.Add((Utils.Round.CurrentRoundNumber, new LlmTimeline(txt, position, self) { Important = important }));
+        }
     }
 }
