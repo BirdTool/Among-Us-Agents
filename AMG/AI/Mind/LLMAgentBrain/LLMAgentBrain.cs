@@ -19,6 +19,12 @@ namespace AMG.AI.Mind.LLMAgentBrain
         private bool _doingTask = false;
         private bool _wasEvading = false;
 
+        private const float TIME_TO_WAKE_UP = 14f;
+        private const float TIME_TO_WAKE_UP_DISTURB = 3.2f;
+
+        private float? _wakeUpTime = null;
+        private bool _alreadyWokeUp = false;
+
         protected override void Awake()
         {
             base.Awake();
@@ -37,8 +43,21 @@ namespace AMG.AI.Mind.LLMAgentBrain
                 OnLobbyUpdate();
                 return;
             }
+
             RemoveExpiredNameTags();
             Assistence ??= LLMDefaultAssistence.GetAssistenceByRole(this);
+
+            if (Utils.IsShip && !_alreadyWokeUp)
+            {
+                if (!Utils.SecondsSinceShipStart.HasValue) return;
+
+                _wakeUpTime ??= Utils.SecondsSinceShipStart.Value + Utils.GetDisturbTime(TIME_TO_WAKE_UP, TIME_TO_WAKE_UP_DISTURB);
+
+                if (Utils.SecondsSinceShipStart.Value < _wakeUpTime.Value)
+                    return;
+
+                _alreadyWokeUp = true;
+            }
 
             if (Utils.IsMeeting || Utils.IsExiling)
             {
