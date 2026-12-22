@@ -83,7 +83,7 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
 
             var necessaryTasks = (int)Math.Ceiling(requiredPercentage / 100f * totalTasks);
 
-            var known = totalTasks > 0 || necessaryTasks == 0;
+            var known = totalTasks > 0 || requiredPercentage <= 0;
 
             return (completedTasks, necessaryTasks, totalTasks, known);
         }
