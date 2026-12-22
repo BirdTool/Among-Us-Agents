@@ -53,6 +53,8 @@ namespace AMG.AI.Services.ChatService.Llm
                 cmd.Name = attr.Name ?? type.Name;
                 cmd.Explanation = attr.Explanation ?? "";
                 cmd.LlmCommandTypeEnum = attr.Type;
+                cmd.ShowType = attr.ShowType;
+                cmd.LessExplanation = attr.LessExplanation;
                 cmd.AllowedModels = attr.AllowedModels ?? [];
 
                 if (!Commands.TryAdd(cmd.Name, cmd))
