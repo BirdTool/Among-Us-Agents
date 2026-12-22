@@ -8,7 +8,7 @@ using AMG.Utilities;
 namespace AMG.AI.Services.ChatService.Llm.LlmCommands
 {
     [LlmCommand.Create(Name = "judge", Type = LlmCommandTypeEnum.Public_Action,
-        Explanation = "Overrule a meeting vote, you must be a judge and completed the enough quantity of tasks, args: [playerId to eject]",
+        Explanation = "Overrule a meeting vote. You must be the Judge and have completed enough tasks. Use it only during the voting phase, before you vote yourself. It works once per game: if the player you pick is not an impostor, you are ejected instead. args: [playerId to eject]",
         AllowedModels = new[] { typeof(CommunicatorAgent), typeof(AllWorkAgent), typeof(DetectiveAgent) },
         ShowType = LlmCommandShowTypeEnum.MeetingOnly)]
     public class JudgeCommand : CommandClass
@@ -48,7 +48,7 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
             return (true, $"You overruled this meeting, {player.PlayerName} is going to leave if they're an impostor, if they're not, you will leave instead.");
         }
 
-        public override bool IsAvailable(LlmCommandContext ctx) => IsPlayerJudge(ctx) && !ctx.Brain.IsDead; // Show even if it didn't make enough task
+        public override bool IsAvailable(LlmCommandContext ctx) => IsPlayerJudge(ctx) && !ctx.Brain.IsDead && Utils.IsMeeting;
 
         public override string GetExplanation(LlmCommandContext ctx)
         {
@@ -63,7 +63,7 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
                 var (completedTasks, necessaryTasks, totalTasks, known) = GetTaskStats(ctx);
                 if (!known)
                     return "Your task progress is not known yet, so you cannot overrule yet.";
-                return $"You have not completed enough tasks. You need to complete {necessaryTasks} tasks to be able to overrule a meeting vote. You have completed {completedTasks} tasks out of {totalTasks}.";
+                return $"You have not completed enough tasks. You need to complete {necessaryTasks} tasks to be able to overrule a meeting vote. You have completed {completedTasks} tasks out of {totalTasks}. When you can use it, use it only during the voting phase, before you vote yourself. args: [playerId to eject]";
             }
 
             return Explanation;
