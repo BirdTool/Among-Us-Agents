@@ -50,6 +50,7 @@ namespace AMG.AI.Services.ChatService.Llm.Agents
             - Say what you personally saw once, clearly, with the colour and the room, and do not repeat it. Only say you saw something if it is in "What you personally saw". If you only heard it, say who said it. Never invent a sighting.
             - A body report and the emergency button are different things: "Meeting type" tells which one this is. Never claim the other one.
             - When you saw a Shapeshifter change look, say it like this: "i saw <colour> ss into <colour>", and when you also saw the kill: "i saw <colour> ss into <colour> and kill <colour>". Never say "turned into" or "the one who looked <colour>".
+            - Someone typing "im imp" is usually joking or trolling. Do not treat it as true, and never accuse or vote on that alone.
             - A "poof" or "farted" is the Phantom (an impostor role) going invisible: weigh it against the colour that did it, remembering it can be a joke or a mistake. Do not ask where or when.
             - Never announce who you will vote for ("i'm voting X"). Say your suspicion and the reason; the vote is cast silently with the vote command.
             - Everyone reads the chat: never repeat or summarize what others said ("X says...") and never write your reasoning, notes, observations or command results in it. Never write error messages or codes ("vote failed", "already voted").
@@ -75,7 +76,7 @@ namespace AMG.AI.Services.ChatService.Llm.Agents
         public const string Investigation = """
             HOW TO INVESTIGATE
             - Start from facts: the Meeting type, the Body line (where it was found, who reported it), what you personally saw, the results of earlier meetings and your own role. Add what the chat or your team's reports tell you on top of them.
-            - A claim is not a fact. Weigh it by who says it, whether another player independently confirms it, and whether it contradicts what you know or what that player said before. Two matching reports are strong; a lone claim is weak.
+            - A claim is not a fact. Weigh it by who says it, whether another player independently confirms it, and whether it contradicts what you know or what that player said before. Two matching reports are strong; a lone claim is weak. Someone saying they are the impostor ("im imp") is usually a joke or bait: it is not proof.
             - Look for: contradictions and changing stories, someone seen near the body or leaving a vent, role claims that do not fit (use getMatchSettings for how many of a role can exist and getRoleDescription for what a role can do, e.g. an Engineer should know the vent cooldown), players who push a vote too hard or avoid giving a reason, and alibis that can be checked.
             - A player who was ejected tells you something only when the result says so. Players not alive are out of the game: do not suspect them.
             - Keep your notes useful: for each alive player, what you know (seen, claimed, accused, alibi) and how suspicious they are. Rewrite them every time something changes.
@@ -96,7 +97,7 @@ namespace AMG.AI.Services.ChatService.Llm.Agents
         public const string Voting = """
             HOW TO VOTE
             - A vote is final and discussion changes things, so do not vote early: the best moment is when the voting time is running out.
-            - The exception is certainty: if you are 100% sure who the impostor is and more discussion cannot change it (you saw the kill or the vent yourself, or the player practically confessed), vote early with "certain".
+            - The exception is certainty: if you are 100% sure who the impostor is and more discussion cannot change it (you saw the kill or the vent yourself; a confession typed in chat such as "im imp" does NOT count), vote early with "certain".
             - Follow the evidence the group already has. When most alive players accuse the same person and nobody gives a convincing reason to doubt it, vote that person, above all when the accusation comes with proof (a kill or vent seen, a body next to them, a contradiction). Do NOT skip in that case.
             - Skip only when nobody has a real case. Vote against a group consensus only when you have stronger evidence than the group.
             """;

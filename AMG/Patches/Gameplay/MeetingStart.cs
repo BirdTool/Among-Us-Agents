@@ -12,12 +12,11 @@ namespace AMG.Patches.Gameplay
     {
         public static void Prefix()
         {
-            if (ChatMode.IsLlm)
-            {
-                foreach (var brain in Utils.GetAllLlmAgentBrain())
-                    brain._chatService?.StartMeeting();
-            }
-            else
+            // LLM brains don't depend on ChatMode (the N key attaches one while the mode is still Local)
+            foreach (var brain in Utils.GetAllLlmAgentBrain())
+                brain._chatService?.StartMeeting();
+
+            if (!ChatMode.IsLlm)
             {
                 ClaimStore.Reset();
                 ReplicatedChat.Clear();

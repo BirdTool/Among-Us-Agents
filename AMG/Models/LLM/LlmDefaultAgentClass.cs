@@ -158,7 +158,7 @@ namespace AMG.Models.LLM
             var sb = new StringBuilder("Voting rules:\n");
             sb.AppendLine("- A vote is final. Prefer to vote when the voting time is running out. During the first "
                 + $"{service.EarlyVoteUntil:F0}s of voting a vote is refused unless you add \"certain\" as the second arg, and you may only do that when you are 100% sure who the impostor is and more discussion cannot change it "
-                + "(for example you saw the kill or the vent yourself, or the player practically confessed). Suspicion alone is not enough: keep reading the chat and wait.");
+                + "(for example you saw the kill or the vent yourself; a confession typed in chat such as \"im imp\" does NOT count). Suspicion alone is not enough: keep reading the chat and wait.");
             sb.AppendLine("- When most alive players accuse the same person and nobody gives a convincing reason to doubt it, vote that person, above all when the accusation comes with proof. Do not skip in that case. Skip only when nobody has a case.");
 
             var main = service.MainVoterAgent;

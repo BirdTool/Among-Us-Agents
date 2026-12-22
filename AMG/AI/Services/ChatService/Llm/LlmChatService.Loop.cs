@@ -26,6 +26,7 @@ namespace AMG.AI.Services.ChatService.Llm
 
         private readonly List<AgentRun> _runs = [];
         private bool _meetingReady;
+        private MeetingHud _meetingHud;   // the meeting the current state belongs to
         private float _meetingStartedAt;
 
         public float SecondsIntoMeeting => Time.time - _meetingStartedAt;
@@ -46,6 +47,7 @@ namespace AMG.AI.Services.ChatService.Llm
             EffortLevel = DefaultEffort;
             IsLaboratory = ChatMode.Laboratory;
             _meetingReady = true;
+            _meetingHud = MeetingHud.Instance;
 
             // Laboratory: one agent that does everything and answers the developer, instead of the profile's agents
             if (Utils.IsLobby)
@@ -85,7 +87,8 @@ namespace AMG.AI.Services.ChatService.Llm
                 return;
             }
 
-            if (!_meetingReady) StartMeeting();   // Update without a MeetingStart (mod loaded mid-meeting)
+            // A client that isn't the host may never see the Proceeding state, so also compare the MeetingHud itself
+            if (!_meetingReady || (!Utils.IsLobby && _meetingHud != MeetingHud.Instance)) StartMeeting();
 
             if (Utils.IsMeetingVoting && _votingOpenedAt < 0f) _votingOpenedAt = Time.time;
 
