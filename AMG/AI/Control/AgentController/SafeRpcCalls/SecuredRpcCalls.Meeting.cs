@@ -3,6 +3,7 @@ using System.Linq;
 using AMG.AI.Tools;
 using AMG.Enums.SafeRpcEnums;
 using AMG.Utilities;
+using AmongUs.GameOptions;
 using UnityEngine;
 
 namespace AMG.AI.Control.AgentController
@@ -23,7 +24,7 @@ namespace AMG.AI.Control.AgentController
             if (IsDead) return VoteRpcEnums.ERROR_AgentIsDead;
             if (!Utils.IsMeeting) return VoteRpcEnums.ERROR_IsNotInMeeting;
             if (!Utils.IsMeetingVoting) return VoteRpcEnums.ERROR_IsNotInVoteTime;
-            
+
             if (playerId != unchecked((byte)-1) && playerId <= 250)
             {
                 var target = Utils.Players.GetPlayerByPlayerId(playerId);
@@ -42,12 +43,12 @@ namespace AMG.AI.Control.AgentController
                 || playerId >= 250;
             if (isSkipVote) playerId = Utils.SkipVotePlayerId;
             var result = SafeVoteNotExecute(playerId);
-            
-            if (result != VoteRpcEnums.SUCCESS) 
+
+            if (result != VoteRpcEnums.SUCCESS)
             {
                 return result;
             }
-            
+
             // Never send a second vote RPC for the same meeting.
             if (_voteSentFor == MeetingHud.Instance) return VoteRpcEnums.ERROR_AlreadyVoted;
 
@@ -88,16 +89,48 @@ namespace AMG.AI.Control.AgentController
         public ChatRpcEnums SafeSendChat(string content)
         {
             var result = SafeSendChatNotExecute(content);
-            
-            if (result != ChatRpcEnums.SUCCESS) 
+
+            if (result != ChatRpcEnums.SUCCESS)
             {
                 return result;
             }
-            
+
             Agent.RpcSendChat(content);
             _lastMessage = Time.time;
 
             return result;
+        }
+
+        public SafeOverruleRpcEnums SafeOverruleNotExecute(byte targetId)
+        {
+            if (IsDead) return SafeOverruleRpcEnums.ERROR_AgentIsDead;
+            if (!Utils.IsMeeting) return SafeOverruleRpcEnums.ERROR_NotInMeeting;
+            if (!Utils.IsMeetingVoting) return SafeOverruleRpcEnums.ERROR_NotInVoteTime;
+            if (CurrentRole != RoleTypes.Judge) return SafeOverruleRpcEnums.ERROR_AgentNotJudge;
+            if (targetId == AgentId) return SafeOverruleRpcEnums.ERROR_CantOverruleYourself;
+
+            var target = Utils.Players.GetPlayerByPlayerId(targetId);
+            if (target == null) return SafeOverruleRpcEnums.ERROR_TargetDoesNotExist;
+            if (target.Data.IsDead) return SafeOverruleRpcEnums.ERROR_TargetIsDead;
+
+            var judge = Agent.Data.Role.Cast<JudgeRole>();
+            if (!judge.HasAnOverruleUse || judge.HasAlreadyOverruledThisMeeting)
+                return SafeOverruleRpcEnums.ERROR_AlreadyOverruled;
+            if (judge.IsBlockedByTasks()) return SafeOverruleRpcEnums.ERROR_NotEnoughTasksDone;
+            if (MeetingHud.Instance.DidVote(AgentId)) return SafeOverruleRpcEnums.ERROR_AlreadyVoted;
+
+            return SafeOverruleRpcEnums.SUCCESS;
+        }
+
+        public SafeOverruleRpcEnums SafeOverrule(byte targetId)
+        {
+            var result = SafeOverruleNotExecute(targetId);
+            if (result != SafeOverruleRpcEnums.SUCCESS) return result;
+
+            var judge = Agent.Data.Role.Cast<JudgeRole>();
+            return judge.TryOverrule(targetId)
+                ? SafeOverruleRpcEnums.SUCCESS
+                : SafeOverruleRpcEnums.ERROR_NotEnoughTasksDone;
         }
     }
 }

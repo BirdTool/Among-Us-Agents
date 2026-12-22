@@ -1,6 +1,8 @@
+using System;
 using System.Linq;
 using AMG.AI.Services.ChatService.Llm.Agents;
 using AMG.Enums.LLMEnums;
+using AMG.Enums.SafeRpcEnums;
 using AMG.Utilities;
 
 namespace AMG.AI.Services.ChatService.Llm.LlmCommands
@@ -15,14 +17,16 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
         {
             var playerStr = args.FirstOrDefault();
             if (string.IsNullOrEmpty(playerStr)) return (false, "error: player is empty.");
-            
+
             if (!byte.TryParse(playerStr, out var id)) return (false, "error: player id is not a valid number.");
 
             if (!IsPlayerJudge(ctx)) return (false, "error: you are not a judge.");
             if (!Utils.IsMeeting) return (false, "error: you can only judge during a meeting.");
             if (!HasMadeEnoughTask(ctx))
             {
-                var (completedTasks, necessaryTasks, totalTasks) = GetTaskStats(ctx);
+                var (completedTasks, necessaryTasks, totalTasks, known) = GetTaskStats(ctx);
+                if (!known)
+                    return (false, "Your task progress is not known yet, so you cannot overrule yet.");
                 return (false, $"You have not completed enough tasks. You need to complete {necessaryTasks} tasks to be able to overrule a meeting vote. You have completed {completedTasks} tasks out of {totalTasks}.");
             }
             var player = AMGPlayers.GetPlayer(id);
@@ -30,54 +34,65 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
             if (player.IsDead) return (false, "error: player is dead.");
             if (player.Left) return (false, "error: player has left the game.");
             if (player.PlayerId == ctx.Brain.AgentId) return (false, "error: you cannot overrule yourself.");
-            
+
             var options = GameOptionsManager.Instance?.currentNormalGameOptions;
             if (options == null)
                 return (false, "Unable to retrieve match settings at the moment.");
 
+            var result = ctx.Brain.SafeOverrule(id);
+            if (result != SafeOverruleRpcEnums.SUCCESS)
+            {
+                return (false, $"Error calling SafeOverrule RPC: {result}");
+            }
+
             return (true, $"You overruled this meeting, {player.PlayerName} is going to leave if they're an impostor, if they're not, you will leave instead.");
         }
 
-        public override bool IsAvailable(LlmCommandContext ctx) => IsPlayerJudge(ctx); // Show even if it didn't make enough task
+        public override bool IsAvailable(LlmCommandContext ctx) => IsPlayerJudge(ctx) && !ctx.Brain.IsDead; // Show even if it didn't make enough task
 
         public override string GetExplanation(LlmCommandContext ctx)
         {
             var isJudge = IsPlayerJudge(ctx);
             var hasMadeEnoughTask = HasMadeEnoughTask(ctx);
-            
+
             if (!isJudge)
                 return "You are not a judge.";
 
             if (!hasMadeEnoughTask)
             {
-                var (completedTasks, necessaryTasks, totalTasks) = GetTaskStats(ctx);
+                var (completedTasks, necessaryTasks, totalTasks, known) = GetTaskStats(ctx);
+                if (!known)
+                    return "Your task progress is not known yet, so you cannot overrule yet.";
                 return $"You have not completed enough tasks. You need to complete {necessaryTasks} tasks to be able to overrule a meeting vote. You have completed {completedTasks} tasks out of {totalTasks}.";
             }
-            
+
             return Explanation;
         }
 
         private static bool IsPlayerJudge(LlmCommandContext ctx) => ctx.Brain.CurrentRole == AmongUs.GameOptions.RoleTypes.Judge;
 
-        private static (float completedTasks, float necessaryTasks, float totalTasks) GetTaskStats(LlmCommandContext ctx)
+        private static (int completedTasks, int necessaryTasks, int totalTasks, bool known) GetTaskStats(LlmCommandContext ctx)
         {
             var options = GameOptionsManager.Instance?.currentNormalGameOptions;
-            if (options == null) return (0, 0, 0);
-
-            var requiredPercentage = options.GetFloat(AmongUs.GameOptions.FloatOptionNames.JudgeTaskRequirementPercentage);
-            var totalTask = ctx.Brain.TotalTasks;
+            var totalTasks = ctx.Brain.TotalTasks;
             var completedTasks = ctx.Brain.CompletedTasks;
 
-            var necessaryTasks = requiredPercentage / 100f * totalTask;
+            if (options == null) return (completedTasks, 0, totalTasks, false);
 
-            return (completedTasks, necessaryTasks, totalTask);
+            var requiredPercentage = options.GetFloat(AmongUs.GameOptions.FloatOptionNames.JudgeTaskRequirementPercentage);
+
+            var necessaryTasks = (int)Math.Ceiling(requiredPercentage / 100f * totalTasks);
+
+            var known = totalTasks > 0 || necessaryTasks == 0;
+
+            return (completedTasks, necessaryTasks, totalTasks, known);
         }
 
         private static bool HasMadeEnoughTask(LlmCommandContext ctx)
         {
-            var (completedTasks, necessaryTasks, _) = GetTaskStats(ctx);
+            var (completedTasks, necessaryTasks, _, known) = GetTaskStats(ctx);
 
-            return completedTasks >= necessaryTasks;
+            return known && completedTasks >= necessaryTasks;
         }
     }
 }
