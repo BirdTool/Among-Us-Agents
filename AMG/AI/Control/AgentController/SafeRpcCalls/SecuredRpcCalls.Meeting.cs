@@ -117,7 +117,7 @@ namespace AMG.AI.Control.AgentController
             if (!judge.HasAnOverruleUse || judge.HasAlreadyOverruledThisMeeting)
                 return SafeOverruleRpcEnums.ERROR_AlreadyOverruled;
             if (judge.IsBlockedByTasks()) return SafeOverruleRpcEnums.ERROR_NotEnoughTasksDone;
-            if (MeetingHud.Instance.DidVote(AgentId)) return SafeOverruleRpcEnums.ERROR_AlreadyVoted;
+            if (HasVotedThisMeeting || MeetingHud.Instance.DidVote(AgentId)) return SafeOverruleRpcEnums.ERROR_AlreadyVoted;
 
             return SafeOverruleRpcEnums.SUCCESS;
         }
