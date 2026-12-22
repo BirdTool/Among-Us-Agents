@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using AMG.AI.Mind;
+using AMG.AI.Mind.LLMAgentBrain;
 using AMG.AI.Mind.MapTrackerBrain;
 using AMG.AI.Mind.StructuredAgentBrain;
 using AMG.AI.Tools;
@@ -44,18 +45,24 @@ namespace AMG.AI.Control
 
         public static void AddAgent(string name)
         {
-            CreateAgentInternal(name, false);
+            CreateAgentInternalOld(name, false);
         }
 
         public static (PlayerControl player, StructuredAgentBrain brain) GenerateRandomAgent()
         {
             string randomName = GenerateUniqueRandomName();
-            return CreateAgentInternal(randomName, true);
+            return CreateAgentInternalOld(randomName, true);
         }
 
-        private static (PlayerControl player, StructuredAgentBrain brain) CreateAgentInternal(string name, bool randomizeCosmetics)
+        public static (PlayerControl player, LLMAgentBrain brain) GenerateRandomLLMAgent()
         {
-            if (AmongUsClient.Instance == null || AmongUsClient.Instance.PlayerPrefab == null) return (null, null);
+            string randomName = GenerateUniqueRandomName();
+            return CreateLLMAgentBrainInternal(randomName, true);
+        }
+
+        private static PlayerControl CreateAgentInternalComponent(string name, bool randomizeCosmetics)
+        {
+            if (AmongUsClient.Instance == null || AmongUsClient.Instance.PlayerPrefab == null) return null;
 
             PlayerControl agentComponent = null;
 
@@ -126,6 +133,8 @@ namespace AMG.AI.Control
             else
                 agentComponent.RpcSetRole(RoleTypes.Crewmate);
 
+            AMGPlayers.Register(agentComponent);
+
             var pInfo = GameData.Instance?.GetPlayerById(agentComponent.PlayerId);
             LogManager.LogDebug($"[AgentCreate] Bot PlayerId={agentComponent.PlayerId}, IsRecycled={isRecycled}, IsImpostor={pInfo?.Role?.IsImpostor}");
 
@@ -138,6 +147,13 @@ namespace AMG.AI.Control
 
             agentComponent.SetColor(playerInfo.DefaultOutfit.ColorId);
 
+            return agentComponent;
+        }
+
+        private static (PlayerControl player, StructuredAgentBrain brain) CreateAgentInternalOld(string name, bool randomizeCosmetics)
+        {
+            PlayerControl agentComponent = CreateAgentInternalComponent(name, randomizeCosmetics);
+
             AgentData agentData = new() { Name = name };
             AddAgent(agentComponent, agentData);
             agentComponent.gameObject.AddComponent<StructuredAgentBrain>();
@@ -148,7 +164,24 @@ namespace AMG.AI.Control
             brain.MapGameTasksToAILogic();
             brain.Level = 4;
 
-            LogManager.Log($"[AI Agents] Agente '{name}' instanciado e pronto para a ação!");
+            LogManager.Log($"[AI Agents] Agent '{name}' is ready!");
+            return (agentComponent, brain);
+        }
+
+        private static (PlayerControl player, LLMAgentBrain brain) CreateLLMAgentBrainInternal(string name, bool randomizeCosmetics)
+        {
+            PlayerControl agentComponent = CreateAgentInternalComponent(name, randomizeCosmetics);
+
+            AgentData agentData = new() { Name = name };
+            AddAgent(agentComponent, agentData);
+            agentComponent.gameObject.AddComponent<LLMAgentBrain>();
+            var brain = agentComponent.gameObject.GetComponent<LLMAgentBrain>();
+
+            TaskAssignment.AssignTasks(agentComponent);
+            brain.MapArtificialTasks();
+            brain.MapGameTasksToAILogic();
+
+            LogManager.Log($"[AI Agents] Agent '{name}' is ready!");
             return (agentComponent, brain);
         }
 
@@ -163,7 +196,7 @@ namespace AMG.AI.Control
             }
 
             Agents.Clear();
-            LogManager.Log("[AI Agents] Partida encerrada/abandonada. Todos os agentes foram deletados.");
+            LogManager.Log("[AI Agents] All agents have been deleted.");
         }
 
         public static string GenerateUniqueRandomName()

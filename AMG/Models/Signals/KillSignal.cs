@@ -1,10 +1,9 @@
 using AMG.Enums;
 using AMG.Interfaces;
-using System;
 
 namespace AMG.Models.Signals
 {
-    public class KillSignal(PlayerControl killer, PlayerControl target, bool isDisguised = false, PlayerControl realKiller = null) : ISignalClass
+    public class KillSignal(PlayerControl killer, PlayerControl target, bool isDisguised = false, PlayerControl realKiller = null, PlayerControl actor = null) : ISignalClass
     {
         public SignalsEnum Signal => SignalsEnum.KILL;
 
@@ -17,5 +16,9 @@ namespace AMG.Models.Signals
 
         // Who really killed. Only filled while MurderSignals.SendRealKillerForTests is on (testing): agents must not use it.
         public PlayerControl RealKiller { get; } = realKiller;
+
+        // The character the witness was LOOKING AT when the kill happened. Only to keep tracking that same
+        // character on screen (e.g. chasing a disguised killer): never read its PlayerId/Data as who he is.
+        public PlayerControl Actor { get; } = actor ?? killer;
     }
 }

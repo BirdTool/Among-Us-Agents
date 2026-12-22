@@ -1,4 +1,3 @@
-using System.Linq;
 using AMG.AI.Services.ChatService.Llm.Agents;
 using AMG.Enums.LLMEnums;
 
@@ -6,7 +5,8 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
 {
     [LlmCommand.Create(Name = "report", Type = LlmCommandTypeEnum.Private_Action,
         Explanation = "Send the detective a short summary of the chat and what you noticed (who accuses whom, who contradicts themselves, what is new). args: [summary]",
-        AllowedModels = new[] { typeof(CommunicatorAgent) })]
+        AllowedModels = new[] { typeof(CommunicatorAgent) },
+        ShowType = LlmCommandShowTypeEnum.MeetingOnly)]
     public class ReportCommand : CommandClass
     {
         public override (bool success, string message) Execute(LlmCommandContext ctx, string[] args)

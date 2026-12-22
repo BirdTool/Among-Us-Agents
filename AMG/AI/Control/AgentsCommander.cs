@@ -93,6 +93,7 @@ namespace AMG.AI.Control
             foreach (var agent in AgentManager.Agents)
             {
                 var brain = agent.Control.GetComponent<StructuredAgentBrain>();
+                if (brain == null) continue; // LLM agents
 
                 brain.SetState(AgentState.Calculating);
             }

@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using AMG.Utilities;
 using HarmonyLib;
@@ -11,16 +12,25 @@ namespace AMG.Patches.Gameplay
         [HarmonyPostfix]
         public static void PlayerTrackerRoom(PlayerPhysics __instance)
         {
-            if (Utils.IsMeeting) return;
-            var amgPlayer = AMGPlayers.GetPlayer(__instance.myPlayer);
-            var history = amgPlayer.PlayerRoomHistory;
-            var lastRoom = history.LastOrDefault();
+            try
+            {
+                if (Utils.IsMeeting || !Utils.IsShip || Utils.Round.CurrentRound == null) return;
+                var player = __instance.myPlayer;
+                var amgPlayer = AMGPlayers.GetPlayer(player) ?? AMGPlayers.Register(player);
+                if (amgPlayer?.Player == null) return;
+                var history = amgPlayer.PlayerRoomHistory;
+                var lastRoom = history.LastOrDefault();
 
-            var currentNode = amgPlayer.Player.GetTruePosition().GetClosestNode();
-            var currentRoom = currentNode.Room;
-            
-            if (lastRoom == null || lastRoom.Room != currentRoom)
-                amgPlayer.AddRoomHistory();
+                var currentNode = amgPlayer.Player.GetTruePosition().GetClosestNode();
+                var currentRoom = currentNode.Room;
+                
+                if (lastRoom == null || lastRoom.Room != currentRoom)
+                    amgPlayer.AddRoomHistory();
+            }
+            catch (Exception e)
+            {
+                LogManager.LogError($"[RoomsPlayerTracker] Error: {e.Message}");
+            }
         }
     }
 }

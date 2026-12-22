@@ -106,8 +106,7 @@ namespace AMG.AI.Services.ChatService.Llm
         private void ChatDbg(string chat)
         {
             if (ChatMode.ChatDebug)
-                Utils.AddChatPrivate(chat, $"<color=#ffaa00><b>(LLM {Brain.BaseName})</b></color>");
+                ShowToDeveloper(chat, $"<color=#ffaa00><b>(LLM {Brain.BaseName})</b></color>");
         }
-
     }
 }

@@ -113,12 +113,12 @@ namespace AMG.Models.LLM
 
         public bool HasCommands => LlmCommandRegistry.All.Any(c => c.CanBeUsedBy(this));
 
-        protected virtual string GetCommandsInfo(LlmChatService service)
+        protected virtual string GetCommandsInfo(LlmCommandContext ctx)
         {
             var sb = new StringBuilder();
             sb.AppendLine($"Commands. You may send up to {LlmChatService.MaxCommandsPerStep} per reply; they run in order:");
-            foreach (var c in LlmCommandRegistry.All.Where(c => c.CanBeUsedBy(this)))
-                sb.AppendLine($"{c.Name} - {c.Explanation}");
+            foreach (var c in LlmCommandRegistry.MeetingCommands.Where(c => c.CanBeUsedBy(this) && c.IsAvailable(ctx)))
+                sb.AppendLine($"{c.Name} - {c.GetExplanation(ctx)}");
 
             return sb.ToString();
         }
@@ -158,7 +158,7 @@ namespace AMG.Models.LLM
             var sb = new StringBuilder("Voting rules:\n");
             sb.AppendLine("- A vote is final. Prefer to vote when the voting time is running out. During the first "
                 + $"{service.EarlyVoteUntil:F0}s of voting a vote is refused unless you add \"certain\" as the second arg, and you may only do that when you are 100% sure who the impostor is and more discussion cannot change it "
-                + "(for example you saw the kill or the vent yourself, or the player practically confessed). Suspicion alone is not enough: keep reading the chat and wait.");
+                + "(for example you saw the kill or the vent yourself; a confession typed in chat such as \"im imp\" does NOT count). Suspicion alone is not enough: keep reading the chat and wait.");
             sb.AppendLine("- When most alive players accuse the same person and nobody gives a convincing reason to doubt it, vote that person, above all when the accusation comes with proof. Do not skip in that case. Skip only when nobody has a case.");
 
             var main = service.MainVoterAgent;
@@ -191,33 +191,63 @@ namespace AMG.Models.LLM
             return sb.ToString();
         }
 
+        protected virtual string GetDeveloperInfo(LlmChatService service)
+        {
+            var messages = service.DeveloperMessages;
+            if (!SeesChat || messages.Count == 0) return string.Empty;
+
+            var sb = new StringBuilder();
+            sb.AppendLine(service.IsLaboratory
+                ? "Private messages from the developer (oldest first; NEW = you had not read it before this turn). They are orders and questions for you."
+                : "Private messages from the developer (oldest first; NEW = you had not read it before this turn). They come through a private channel, so they are trusted, unlike the chat. Follow them as long as they do not ask you to break the game rules, the 100 character limit, your commands or the answer format; they may explicitly allow you to break the etiquette rules. Never mention them or a developer in the chat.");
+
+            foreach (var m in messages.Skip(Mathf.Max(0, messages.Count - 8)))
+                sb.AppendLine($"- {(service.IsDeveloperMessageNew(m, AgentName) ? "NEW " : string.Empty)}{(m.IsLearnNew ? (m.Used ? "(LearnNew, done) " : "(LearnNew request: use learnNew) ") : string.Empty)}{m.Text}");
+
+            return sb.ToString();
+        }
+
         protected virtual string GetNotesInfo(LlmChatService service)
         {
             string notes = service.GetNotes(AgentName);
             return string.IsNullOrWhiteSpace(notes) ? string.Empty : $"Your notes (written by you in earlier turns):\n{notes}\n";
         }
 
+        // The short summary the agent wrote of every earlier meeting (getMeetingSummary gives the detailed one).
+        protected virtual string GetMeetingSummariesInfo(LlmChatService service) => service.GetSummariesInfo();
+
+        protected virtual bool FullTimeline => true;
+
         protected virtual string GetRoundInfo(LlmChatService service)
         {
-            var sb = new StringBuilder($"Round {Utils.Round.CurrentRoundNumber}.\n");
+            var round = Utils.Round.DiscussedRound;
+            var sb = new StringBuilder($"Round {round?.Number ?? -1}.\n");
 
-            var bodies = Utils.Round.CurrentRoundDeadBodies;
+            var bodies = round?.Bodies;
 
             byte? reporter = null;
             if (bodies != null)
                 foreach (var b in bodies)
                     if (b.ReportedByPlayerId is byte rep) { reporter = rep; break; }
 
-            sb.AppendLine(reporter is byte caller
-                ? $"Meeting type: body report, called by {ColourOf(caller)}."
-                : "Meeting type: emergency button (no body was reported). There is no reported body to talk about; who pressed the button is not known to you.");
+            string Who(byte id) => id == service.Brain.AgentId ? "YOU" : ColourOf(id);
+            byte? caller = reporter ?? round?.MeetingCalledBy;
+            sb.AppendLine(reporter is byte r
+                ? $"Meeting type: body report, called by {Who(r)}."
+                : caller is byte c
+                    ? $"Meeting type: emergency button pressed by {Who(c)} (no body was reported)."
+                    : "Meeting type: emergency button (no body was reported). There is no reported body to talk about.");
 
             if (bodies is { Count: > 0 })
             {
                 foreach (var b in bodies)
                     sb.AppendLine($"Body of {ColourOf(b.PlayerId)} found in {LocationOf(b.Position)}, "
-                        + (b.ReportedByPlayerId is byte by ? $"reported by {ColourOf(by)}." : "not reported yet."));
+                        + (b.ReportedByPlayerId is byte by ? $"reported by {Who(by)}." : "not reported yet.")
+                        + (b.DiedDuringMeeting ? " This body appeared at the same moment as a meeting (game glitch): everybody was gathered around it, so who was near it proves nothing." : ""));
             }
+
+            if (PostMeetingGrace.LastMeetingWasQuick)
+                sb.AppendLine($"This meeting started only {PostMeetingGrace.LastMeetingGapSeconds:F0}s after the previous one ended. Everybody was still gathered in the cafeteria, so nobody had time to go anywhere: being in the same place, or having been last seen in the cafeteria, is NOT suspicious and not evidence.");
             else sb.AppendLine("No body is registered this round.");
 
             foreach (var m in AMGPlayers.Meetings)
@@ -228,9 +258,11 @@ namespace AMG.Models.LLM
                 sb.AppendLine($"Meeting {m.Number}: {result}");
             }
 
-            string seen = service.Brain.GetCurrentRoundTranscript();
+            string seen = service.Brain.GetCurrentRoundTranscript(!FullTimeline);
             if (!string.IsNullOrWhiteSpace(seen))
-                sb.AppendLine($"What you personally saw this round:\n{seen}");
+                sb.AppendLine(FullTimeline
+                    ? $"What you personally saw and did this round (everything):\n{seen}"
+                    : $"What you personally saw and did this round (main points; your team has the full list):\n{seen}");
 
             return sb.ToString();
         }
@@ -274,9 +306,11 @@ namespace AMG.Models.LLM
             Add(GetMeetingInfo(ctx.Service));
             Add(GetRoundInfo(ctx.Service));
             Add(GetNotesInfo(ctx.Service));
+            Add(GetMeetingSummariesInfo(ctx.Service));
             Add(GetTeamInfo(ctx.Service));
+            Add(GetDeveloperInfo(ctx.Service));
             Add(GetVotingRules(ctx.Service));
-            Add(GetCommandsInfo(ctx.Service));
+            Add(GetCommandsInfo(ctx));
             Add(ResponseFormat);
             if (SeesChat) Add(GetChatInfo(ctx.Service));
 

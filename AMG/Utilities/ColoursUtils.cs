@@ -27,7 +27,12 @@ namespace AMG.Utilities
                 { "tan", PlayerColorsEnum.Tan },
                 { "rose", PlayerColorsEnum.Rose },
                 { "coral", PlayerColorsEnum.Coral },
+                { "fortegreen", PlayerColorsEnum.Fortegreen }, // Cannot be selected
             };
+
+            // By ColorId, the same in every language. Data.ColorName is translated
+            public static string ColourOfId(int colorId)
+                => System.Enum.IsDefined(typeof(PlayerColorsEnum), colorId) ? ((PlayerColorsEnum)colorId).ToString().ToLowerInvariant() : string.Empty;
 
             public static PlayerColorsEnum? GetPlayerColour(PlayerControl player)
             {
@@ -52,7 +57,13 @@ namespace AMG.Utilities
                 return null;
             }
 
-            public static string ColourOf(PlayerControl player) => CleanColour(player.Data.ColorName);
+            // The player's OWN colour (DefaultOutfit), not the outfit he wears while shapeshifted.
+            public static string ColourOf(PlayerControl player)
+            {
+                var outfit = player?.Data?.DefaultOutfit;
+                string byId = outfit != null ? ColourOfId(outfit.ColorId) : string.Empty;
+                return byId.Length > 0 ? byId : CleanColour(player?.Data?.ColorName ?? string.Empty);
+            }
             public static string ColourOf(string colourName) => CleanColour(colourName);
 
             private static string CleanColour(string colourName)

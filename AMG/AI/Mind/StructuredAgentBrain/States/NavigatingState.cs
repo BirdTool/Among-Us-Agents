@@ -43,7 +43,7 @@ namespace AMG.AI.Mind.StructuredAgentBrain
                     if (Utils.IsCloseToLocation(Vector2Position, currentVentToEnter.transform.position, 4.5f))
                     {
                         var result = SafeUseVent(currentVentToEnter);
-                        LogManager.LogDebug($"[VENT] Resultado de usar a vent: {result}");
+                        // LogManager.LogDebug($"[VENT] Resultado de usar a vent: {result}");
                         if (result == Enums.SafeRpcEnums.UseVentRpcEnums.SUCCESS)
                         {
                             SetState(AgentState.InVent);

@@ -88,11 +88,8 @@ namespace AMG.AI.Services.ChatService.Local
             ["sm1"] = "someone",
         };
 
-        // Game colour ids in the order the game numbers them (language independent, unlike the displayed colour name).
-        public static readonly string[] ColorNamesById =
-            ["red", "blue", "green", "pink", "orange", "yellow", "black", "white", "purple", "brown", "cyan", "lime", "maroon", "rose", "banana", "gray", "tan", "coral", "fortegreen"];
-
-        public static string ColorName(int colorId) => colorId >= 0 && colorId < ColorNamesById.Length ? ColorNamesById[colorId] : "";
+        // Game colour ids -> name, language independent (single source: Utils.Colours / PlayerColorsEnum).
+        public static string ColorName(int colorId) => AMG.Utilities.Utils.Colours.ColourOfId(colorId);
 
         // Shortenings players use for a colour ("nana" is banana, "purp" is purple).
         public static readonly Dictionary<string, string[]> ColorNicknames = new()

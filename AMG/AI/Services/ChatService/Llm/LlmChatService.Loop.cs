@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using AMG.AI.Services.ChatService.Llm.Agents;
 using AMG.AI.Services.MeetingService;
 using AMG.Models.LLM;
 using AMG.Utilities;
@@ -25,6 +26,7 @@ namespace AMG.AI.Services.ChatService.Llm
 
         private readonly List<AgentRun> _runs = [];
         private bool _meetingReady;
+        private MeetingHud _meetingHud;   // the meeting the current state belongs to
         private float _meetingStartedAt;
 
         public float SecondsIntoMeeting => Time.time - _meetingStartedAt;
@@ -36,16 +38,25 @@ namespace AMG.AI.Services.ChatService.Llm
             _meetingStartedAt = Time.time;
             _votedFor = null;
             _votingOpenedAt = -1f;
+            _thoughts.Clear();
             ClearOutbox();
 
             foreach (var run in _runs) run.Agent.Cancel();
             _runs.Clear();
 
             EffortLevel = DefaultEffort;
+            IsLaboratory = ChatMode.Laboratory;
             _meetingReady = true;
+            _meetingHud = MeetingHud.Instance;
 
-            foreach (var create in Profile.Agents)
-                _runs.Add(new AgentRun(create()));
+            // Laboratory: one agent that does everything and answers the developer, instead of the profile's agents
+            if (Utils.IsLobby)
+                _runs.Add(new AgentRun(new LobbyAgent(EffortLevel)));
+            else if (IsLaboratory)
+                _runs.Add(new AgentRun(new LaboratoryAgent(EffortLevel)));
+            else
+                foreach (var create in Profile.Agents)
+                    _runs.Add(new AgentRun(create()));
         }
 
         // New match: nothing of the previous one is remembered.
@@ -59,6 +70,10 @@ namespace AMG.AI.Services.ChatService.Llm
             ClearOutbox();
             Mailbox.Clear();
             _notes.Clear();
+            _thoughts.Clear();
+            _summaries.Clear();
+            ClearDeveloperMessages();
+            CancelAllSummaryJobs();
         }
 
         public void Update()
@@ -72,7 +87,8 @@ namespace AMG.AI.Services.ChatService.Llm
                 return;
             }
 
-            if (!_meetingReady) StartMeeting();   // Update without a MeetingStart (mod loaded mid-meeting)
+            // A client that isn't the host may never see the Proceeding state, so also compare the MeetingHud itself
+            if (!_meetingReady || (!Utils.IsLobby && _meetingHud != MeetingHud.Instance)) StartMeeting();
 
             if (Utils.IsMeetingVoting && _votingOpenedAt < 0f) _votingOpenedAt = Time.time;
 
@@ -114,12 +130,15 @@ namespace AMG.AI.Services.ChatService.Llm
             var mail = Mailbox.Unread(agent.AgentName);
             bool chatNews = agent.SeesChat && others > run.SeenMessages && ChatIsReady(agent, others - run.SeenMessages);
 
-            bool wake = lastCall || mail.Count > 0 || chatNews || (!run.WokeOnce && agent.WakesOnMeetingStart);
+            bool devNews = agent.SeesChat && UnreadDeveloperMessages(agent.AgentName) > 0;
+
+            bool wake = lastCall || mail.Count > 0 || devNews || chatNews || (!run.WokeOnce && agent.WakesOnMeetingStart);
             if (!wake) return;
 
             string note = lastCall ? $"Voting is about to end ({VotingRemaining ?? 0f:F0}s left) and you have not voted. Cast your vote now. If most players accuse the same person, vote that person; use 253 (skip) only if nobody has a real case."
                 : !run.WokeOnce && agent.WakesOnMeetingStart ? "The meeting just started."
                 : mail.Count > 0 ? "New messages from your team arrived (see Team messages)."
+                : devNews ? "New private message(s) from the developer arrived (see Private messages from the developer)."
                 : "New messages arrived in the chat since your last turn.";
 
             Dbg($"waking {agent.AgentName}: {note}");
@@ -130,6 +149,7 @@ namespace AMG.AI.Services.ChatService.Llm
             }
 
             if (mail.Count > 0) Mailbox.MarkRead(agent.AgentName, mail[^1]);
+            MarkDeveloperMessagesRead(agent.AgentName);
             run.SeenMessages = others;
             run.WokeOnce = true;
             if (lastCall) run.LastCallSent = true;
@@ -148,7 +168,7 @@ namespace AMG.AI.Services.ChatService.Llm
 
         // A burst of chat messages costs one wake-up: wait until the chat is quiet (or enough messages piled up).
         private bool ChatIsReady(LlmDefaultAgentClass agent, int unseen)
-            => unseen >= 5 || SecondsIntoMeeting - LastMessageFromOthersAt() >= agent.ChatQuietSeconds;
+            => unseen >= 5 || SecondsSinceLastMessageFromOthers() >= agent.ChatQuietSeconds;
 
         private void OnTurn(AgentRun run, LlmCommandContext ctx, LlmTurnResult result)
         {
@@ -168,6 +188,7 @@ namespace AMG.AI.Services.ChatService.Llm
             run.Requests++;
             var turn = result.Turn;
             ChatDbg($"[{agent.AgentName}] {turn.Reasoning}");
+            AddThought(agent.AgentName, turn.Reasoning);
             SaveNotes(agent.AgentName, turn.Notes);
 
             if (turn.Commands.Count == 0)
@@ -187,7 +208,10 @@ namespace AMG.AI.Services.ChatService.Llm
 
             run.SeenMessages = MessagesFromOthers();   // the next step's prompt includes them
             if (agent.ContinueChain())
+            {
                 MarkMailRead(agent);                   // team messages that arrived during this step are in that prompt
+                MarkDeveloperMessagesRead(agent.AgentName);
+            }
         }
 
         private void EndTurnChain(AgentRun run)
@@ -253,8 +277,20 @@ namespace AMG.AI.Services.ChatService.Llm
             return sb.ToString();
         }
 
-        // Messages in this meeting's chat written by someone else. The agent's own messages must not wake it
+        // Messages in this meeting's (or lobby's) chat written by someone else. The agent's own messages must not wake it
         // (it would answer itself forever).
+        private float SecondsSinceLastMessageFromOthers()
+        {
+            if (Utils.IsLobby)
+            {
+                uint me = Brain.Agent.NetId;
+                var last = LobbyTranscriptService.GetMessages().LastOrDefault(m => m.NetId != me);
+                return last == null ? float.MaxValue : Time.time - last.SentAt;
+            }
+
+            return SecondsIntoMeeting - LastMessageFromOthersAt();
+        }
+
         private float LastMessageFromOthersAt()
         {
             byte me = Brain.Agent.PlayerId;
@@ -263,8 +299,14 @@ namespace AMG.AI.Services.ChatService.Llm
 
         private int MessagesFromOthers()
         {
-            byte me = Brain.Agent.PlayerId;
-            return MeetingTranscriptService.GetCurrentMeetingMessages().Count(m => m.PlayerId != me);
+            if (Utils.IsLobby)
+            {
+                uint me = Brain.Agent.NetId;
+                return LobbyTranscriptService.GetMessages().Count(m => m.NetId != me);
+            }
+
+            byte myId = Brain.Agent.PlayerId;
+            return MeetingTranscriptService.GetCurrentMeetingMessages().Count(m => m.PlayerId != myId);
         }
     }
 }

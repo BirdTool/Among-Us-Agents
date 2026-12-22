@@ -39,8 +39,7 @@ namespace AMG.AI.UI
                     LogManager.Log("[AI Agents] Botão visual clicado. Instanciando Agente...");
                     // Control.AgentManager.AddAgent(Control.AgentManager.GenerateUniqueRandomName());
 
-                    var result = Control.AgentManager.GenerateRandomAgent();
-                    // result.brain.LlmMeeting.Tier = Services.ChatService.Llm.LlmTier.Laboratory;
+                    var result = Control.AgentManager.GenerateRandomLLMAgent();
                     ChatMode.Current = Enums.ChatServiceEnums.ChatModeEnum.Llm;
 
                     // Control.AgentManager.CreateTrackerAgent();

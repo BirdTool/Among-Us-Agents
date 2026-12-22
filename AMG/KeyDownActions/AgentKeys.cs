@@ -5,6 +5,7 @@ using AMG.AI.Mind;
 using AMG.AI.Mind.MapTrackerBrain;
 using AMG.AI.Mind.StructuredAgentBrain;
 using AMG.AI.Navigation;
+using AMG.Data;
 using AMG.Modules.AutoPlay;
 using AMG.Utilities;
 using AMG.Utilities.KeyDown;
@@ -64,16 +65,11 @@ namespace AMG.KeyDownActions
     }
 
     [KeyPressManager.Register(KeyCode.J)]
-    public static class GoToClosestVentKey
+    public static class StopAllAgentsKey
     {
         public static void Execute()
         {
-            var allBrains = Utils.GetAllStructuredAgentBrain();
-            foreach (var brain in allBrains)
-            {
-                brain.PlayerToFollow = PlayerControl.LocalPlayer;
-                brain.SetState(Enums.AgentEnums.AgentState.FollowingPlayer);
-            }
+            GlobalVariables.IsStopped = !GlobalVariables.IsStopped;
         }
     }
 

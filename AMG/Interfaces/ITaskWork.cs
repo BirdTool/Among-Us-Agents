@@ -4,5 +4,6 @@
     {
         public int Points { get; }
         public bool Execute();
+        public void Cancel();
     }
 }

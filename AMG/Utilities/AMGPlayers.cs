@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using AmongUs.GameOptions;
+using UnityEngine;
 
 namespace AMG.Utilities
 {
@@ -28,6 +29,17 @@ namespace AMG.Utilities
                 }
             }
             return Players;
+        }
+
+        // No Freeplay os jogadores nascem depois do ShipStatus.Start, então registramos sob demanda.
+        public static AMGPlayerData Register(PlayerControl player)
+        {
+            if (player == null || player.Data == null) return null;
+
+            Players.RemoveAll(p => p.PlayerId == player.PlayerId);
+            var data = new AMGPlayerData(player);
+            Players.Add(data);
+            return data;
         }
 
         public static List<AMGPlayerData> AlivePlayers => [.. Players.Where(p => p.IsAlive)];
@@ -110,17 +122,40 @@ namespace AMG.Utilities
         public AMGPlayerData(PlayerControl player)
         {
             PlayerId = player.PlayerId;
-            PlayerName = player.Data.PlayerName;
-            PlayerColour = Utils.Colours.ColourOf(player.Data.ColorName);
+            _name = player.Data.PlayerName;
+            _colour = Utils.Colours.ColourOf(player);
             ClientId = player.GetClientId();
             FirstRole = player.Data.Role != null ? player.Data.Role.Role : RoleTypes.Crewmate;
             _lastKnownRole = FirstRole;
         }
 
         public byte PlayerId { get; }
-        public string PlayerName { get; }
-        // the game writes colours as "(Rose)": stored without the parentheses
-        public string PlayerColour { get; }
+
+        private string _name;
+        public string PlayerName
+        {
+            get
+            {
+                string live = Data?.PlayerName;
+                if (!string.IsNullOrEmpty(live)) _name = live;
+                return _name;
+            }
+        }
+
+        private string _colour;
+        public string PlayerColour
+        {
+            get
+            {
+                var outfit = Data?.DefaultOutfit;
+                if (outfit != null)
+                {
+                    string live = Utils.Colours.ColourOfId(outfit.ColorId);
+                    if (live.Length > 0) _colour = live;
+                }
+                return _colour;
+            }
+        }
         public int ClientId { get; }
         public RoleTypes FirstRole { get; }
 
@@ -141,6 +176,9 @@ namespace AMG.Utilities
         public bool Left => Data == null || Data.Disconnected;
         public bool IsAlive => Data != null && !Data.IsDead && !Data.Disconnected;
         public bool IsDead => Data != null && Data.IsDead;
+
+        public Vector2? Vector2Position => Player?.GetTruePosition();
+        public Vector2 Vector2PosNotNull => Player.GetTruePosition();
 
         public bool HasBeenEjected { get; set; } = false;
         public int? EjectedInMeeting { get; set; }

@@ -2,7 +2,6 @@ using AMG.Interfaces;
 using AMG.Models.TasksModel;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace AMG.AI.TasksWork
 {

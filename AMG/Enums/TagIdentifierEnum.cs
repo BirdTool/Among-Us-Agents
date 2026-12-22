@@ -1,4 +1,4 @@
-﻿namespace AMG.Enums
+namespace AMG.Enums
 {
-    public enum IdentifierEnum { State, Emotion, Think }
+    public enum IdentifierEnum { State, Emotion, Think, LLMWalking, LLMDebug }
 }

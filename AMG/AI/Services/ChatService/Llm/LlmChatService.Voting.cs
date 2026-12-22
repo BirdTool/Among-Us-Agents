@@ -66,7 +66,7 @@ namespace AMG.AI.Services.ChatService.Llm
             else if (elapsed < EarlyVoteUntil && !(certain && !skip))
             {
                 return (false, $"error: too early to vote ({elapsed:F0}s into voting, {EarlyVoteUntil:F0}s must pass). Keep reading the chat. "
-                    + (skip ? "" : "Only if you are 100% sure who the impostor is (someone was seen killing or practically confessed), send the command again with \"certain\" as the second arg."));
+                    + (skip ? "" : "Only if you are 100% sure who the impostor is (you saw the kill or the vent, or there is solid proof; a typed confession is not proof), send the command again with \"certain\" as the second arg."));
             }
 
             var result = Vote(target);

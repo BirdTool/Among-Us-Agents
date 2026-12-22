@@ -17,6 +17,10 @@ namespace AMG.AI.Services.ChatService.Llm.Agents
         // The detective decides the vote; the communicator only votes as a last resort.
         public override bool MainVoter => false;
 
+        // It must know what it did and saw (to answer "where were you" without contradicting itself),
+        // not every routine sighting: the detective reads the full timeline and briefs it.
+        protected override bool FullTimeline => false;
+
         protected override string StartPrompt => $"""
             You are the CommunicatorAgent: the voice of one player in an Among Us meeting. You read the chat, you understand it, and you are the only one of your team who writes in it (sendChat). Your persona decides how you talk; the rules below decide how a player behaves.
 

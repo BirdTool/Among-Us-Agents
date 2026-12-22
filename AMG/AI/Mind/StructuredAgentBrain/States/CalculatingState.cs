@@ -42,7 +42,7 @@ namespace AMG.AI.Mind.StructuredAgentBrain
                 {
                     _isWaitingForDoor = false;
                     Utils.OnDoorStateChanged -= OnDoorOpenedWhileWaiting;
-                    LogManager.LogDebug($"[AI Brain] {BaseName} timeout de espera de porta expirou. Re-calculando.");
+                    // LogManager.LogDebug($"[AI Brain] {BaseName} timeout de espera de porta expirou. Re-calculando.");
                 }
                 else
                 {

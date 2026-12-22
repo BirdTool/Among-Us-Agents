@@ -107,9 +107,23 @@ namespace AMG.AI.Navigation
             }
         }
 
+        // maps whose waypoints already know their room (they all start as Hallway)
+        private static readonly HashSet<MapNames> _roomsMapped = [];
+
         public static void LoadWaypoints()
         {
-            if (AllWaypoints.Count > 0) return;
+            if (AllWaypoints.Count > 0)
+            {
+                // The HUD can start before the ship exists: the waypoints are loaded, but with no ship there is no room
+                // to map them to and every waypoint stays a Hallway (patrol finds no room, "walking to hallway" everywhere).
+                // Called again when the ship starts, this is where they get their rooms.
+                if (!_roomsMapped.Contains(CurrentMap) && ShipStatus.Instance?.AllRooms != null)
+                {
+                    MapWaypointsToRooms();
+                    ComputeHallwayRoomAdjacency();
+                }
+                return;
+            }
 
             if ((byte)CurrentMap == byte.MaxValue)
             {
@@ -355,6 +369,8 @@ namespace AMG.AI.Navigation
             {
                 LogManager.LogDebug($"[AI Nav] Sala {room} tem {count} pontos.");
             }
+
+            _roomsMapped.Add(CurrentMap);
         }
     }
 }

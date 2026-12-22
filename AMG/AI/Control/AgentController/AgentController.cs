@@ -40,7 +40,9 @@ namespace AMG.AI.Control.AgentController
         {
             Flags.Clear();
             tags.Clear();
-            RefreshNameTag();
+
+            if (Agent != null && Agent.Data != null && Agent.Data.Role != null)
+                RefreshNameTag();
         }
     }
 }
