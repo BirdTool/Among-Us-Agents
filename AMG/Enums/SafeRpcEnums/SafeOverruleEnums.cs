@@ -12,6 +12,7 @@ namespace AMG.Enums.SafeRpcEnums
         ERROR_AlreadyVoted,
         ERROR_TargetDoesNotExist,
         ERROR_CantOverruleYourself,
+        FAILED_UnknownError,
         SUCCESS
     }
 }

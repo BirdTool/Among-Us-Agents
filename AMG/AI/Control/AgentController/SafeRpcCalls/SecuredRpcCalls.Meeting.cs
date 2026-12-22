@@ -130,7 +130,7 @@ namespace AMG.AI.Control.AgentController
             var judge = Agent.Data.Role.Cast<JudgeRole>();
             return judge.TryOverrule(targetId)
                 ? SafeOverruleRpcEnums.SUCCESS
-                : SafeOverruleRpcEnums.ERROR_NotEnoughTasksDone;
+                : SafeOverruleRpcEnums.FAILED_UnknownError;
         }
     }
 }
