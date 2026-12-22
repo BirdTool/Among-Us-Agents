@@ -26,7 +26,7 @@ namespace AMG.Models.LLMAssistence
 
         protected class VentSighting
         {
-            public byte ApparentId;
+            public byte? ApparentId; // null when nobody could be identified (invisible Phantom)
             public PlayerControl Control;
             public Vector2 Position;
             public float Time;
@@ -174,9 +174,10 @@ namespace AMG.Models.LLMAssistence
             if (signal?.Player == null) return;
             VentsSeen.Add(new VentSighting
             {
-                ApparentId = ApparentId(signal.Player),
+                // The look witnesses saw; null for an invisible Phantom / unmatched disguise.
+                ApparentId = signal.ApparentPlayer?.PlayerId,
                 Control = signal.Player,
-                Position = signal.Player.GetTruePosition(),
+                Position = signal.Position,
                 Time = Time.time,
                 Leaving = signal.IsLeaving
             });

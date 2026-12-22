@@ -33,16 +33,41 @@ namespace AMG.Patches.Gameplay.Signals
 
             if (inVent && !wasInVent)
             {
-                var ventSignal = new VentSignal(__instance, false);
-                SignalController.SendSignalRadiusCanSee(ventSignal, __instance.transform.position, __instance);
+                SignalController.SendSignalRadiusCanSee(
+                    MakeSignal(__instance, false), __instance.transform.position, __instance);
                 _playersInVent.Add(__instance.PlayerId);
             }
             else if (!inVent && wasInVent)
             {
-                var ventSignal = new VentSignal(__instance, true);
-                SignalController.SendSignalRadiusCanSee(ventSignal, __instance.transform.position, __instance);
+                SignalController.SendSignalRadiusCanSee(
+                    MakeSignal(__instance, true), __instance.transform.position, __instance);
                 _playersInVent.Remove(__instance.PlayerId);
             }
+        }
+
+        private static VentSignal MakeSignal(PlayerControl player, bool isLeaving)
+        {
+            bool isInvisible = IsInvisiblePhantom(player);
+            var apparent = isInvisible ? null : GetDisplayedPlayer(player);
+            return new VentSignal(player, isLeaving, apparent, player.transform.position, isInvisible);
+        }
+
+        private static bool IsInvisiblePhantom(PlayerControl player)
+            => player.Data?.Role is PhantomRole phantom && phantom.isInvisible;
+
+        private static PlayerControl GetDisplayedPlayer(PlayerControl player)
+        {
+            if (player.CurrentOutfitType != PlayerOutfitType.Shapeshifted) return player;
+
+            string shownName = player.CurrentOutfit?.PlayerName;
+            foreach (var other in PlayerControl.AllPlayerControls)
+            {
+                if (other == null || other == player || other.Data == null) continue;
+                if (other.Data.PlayerName == shownName) return other;
+            }
+
+            LogManager.LogWarning($"[VentSignal] #{player.PlayerId} vented while shapeshifted as \"{shownName}\", but no player has that name.");
+            return null;
         }
     }
 }

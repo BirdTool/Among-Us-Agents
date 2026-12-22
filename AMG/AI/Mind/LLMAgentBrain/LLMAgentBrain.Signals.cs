@@ -29,8 +29,10 @@ namespace AMG.AI.Mind.LLMAgentBrain
 
         private void OnVentSignalReceived(VentSignal signal)
         {
-            var AMGVentPlayer = AMGPlayers.GetPlayer(signal.Player);
-            AddSawPlayerVenting(signal.IsLeaving, AMGVentPlayer);
+            var apparent = signal.ApparentPlayer != null
+                ? AMGPlayers.GetPlayer(signal.ApparentPlayer)
+                : null;
+            AddSawPlayerVenting(signal, apparent);
             Assistence?.OnSawVent(signal);
         }
     }
