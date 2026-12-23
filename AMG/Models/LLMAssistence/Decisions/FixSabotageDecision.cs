@@ -42,7 +42,7 @@ namespace AMG.Models.LLMAssistence
         private const float AvoidedRoomCostCritical = 12f;
         private const float AvoidedRoomCostNonCritical = 18f;
         private const float KeepCurrentTargetBonusDist = 2.5f;
-        private const float NearSabotageRange = 1.8f;
+        private const float NearSabotageRange = 1.5f;
         private const float CachedPathLifetime = 1.5f;
         private const float UnreachableRetryCooldown = 1.0f;
 
@@ -101,7 +101,14 @@ namespace AMG.Models.LLMAssistence
 
             foreach (var step in steps)
             {
-                if (step == null || step.IsCompleted) continue;
+                if (step == null) continue;
+
+                bool isHoldingThisBothSides =
+                    step is AMG.AI.Mind.StructuredAgentBrain.Decisions.Sabotages.GenericSabotageStepBothSides &&
+                    Equals(step, _targetSabotageStep) &&
+                    Utils.IsAnySabotageActive;
+
+                if (step.IsCompleted && !isHoldingThisBothSides) continue;
                 if (step.Locations == null || step.Locations.Count == 0) continue;
 
                 foreach (var target in step.Locations)
@@ -204,12 +211,17 @@ namespace AMG.Models.LLMAssistence
 
         protected virtual bool FixSabotageAction(SabotageStep step, Waypoint waypoint, List<Waypoint> pathToCommand, float distance)
         {
-            if (Utils.CurrentSabotage == null || Brain.IsDead || Brain.IsImpostor || step == null || step.IsCompleted)
+            bool isHoldingThisBothSides =
+                step is AMG.AI.Mind.StructuredAgentBrain.Decisions.Sabotages.GenericSabotageStepBothSides &&
+                Equals(step, _targetSabotageStep) &&
+                Utils.IsAnySabotageActive;
+
+            if (Utils.CurrentSabotage == null || Brain.IsDead || Brain.IsImpostor || step == null || (step.IsCompleted && !isHoldingThisBothSides))
             {
                 ResetFixSabotageState();
                 return true;
             }
-
+            
             bool changedTarget = !Equals(_targetSabotageWaypoint, waypoint) || !Equals(_targetSabotageStep, step);
 
             _targetSabotageStep = step;

@@ -34,6 +34,9 @@ namespace AMG.AI.Mind.LLMAgentBrain
             OnStuckedInPath += () => AddTemporaryNameTag(DefaultTags.LLMDebugTags.StuckOnPath, 4f);
         }
 
+        private readonly CooldownTimer sabotageTimer = new();
+        private SabotageStep _timerSabotageStep;
+
         private bool _frozenForMeeting;
 
         void Update()
@@ -66,10 +69,11 @@ namespace AMG.AI.Mind.LLMAgentBrain
                 {
                     _frozenForMeeting = true;
                     CancelCurrentTask();
+                    StopSabotageFix();
                     ResetPath(true);
                 }
                 if (_chatService == null) InstanceLlmChatService();
-                _chatService.PumpSummaries();   // the summary of the meeting that just ended arrives while the exile plays
+                _chatService.PumpSummaries();
                 if (Utils.IsMeeting) _chatService.Update();
                 return;
             }
@@ -78,6 +82,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
             CheckCurrentTask();
             if (HasPath && !_doingTask)
             {
+                sabotageTimer.Stop(); // mudou de ideia e está andando: não mantém timer correndo
                 RemoveNameTag(DefaultTags.States.DoingTask);
                 var lastWaypoint = CurrentPath.Last();
                 ReplaceNameTag(DefaultTags.LLMDebugTags.WalkingTo(lastWaypoint.Room));
@@ -98,14 +103,75 @@ namespace AMG.AI.Mind.LLMAgentBrain
                         RemoveNameTag(DefaultTags.States.DoingTask);
                     }
                 }
+
+                UpdateSabotageFix();
             }
 
             if (_chatService == null) InstanceLlmChatService();
-
             _chatService.PumpSummaries();
-            if (Utils.IsMeeting) _chatService.Update();
 
             Assistence?.Update();
+        }
+
+        private void UpdateSabotageFix()
+        {
+            if (CurrentSabotageStep == null)
+            {
+                if (sabotageTimer.IsStarted || _timerSabotageStep != null)
+                    StopSabotageFix();
+                return;
+            }
+
+            if (IsDead || !Utils.IsAnySabotageActive)
+            {
+                StopSabotageFix();
+                return;
+            }
+
+            if (!Equals(_timerSabotageStep, CurrentSabotageStep))
+            {
+                sabotageTimer.Stop();
+                _timerSabotageStep = CurrentSabotageStep;
+            }
+
+            if (!Utils.IsCloseToAnyLocation(CurrentSabotageStep.Locations, WaypointPosition, 1.5f))
+            {
+                sabotageTimer.Stop();
+                return;
+            }
+
+            bool isBothSides = CurrentSabotageStep is AMG.AI.Mind.StructuredAgentBrain.Decisions.Sabotages.GenericSabotageStepBothSides;
+            if (CurrentSabotageStep.IsCompleted && isBothSides)
+            {
+                sabotageTimer.Stop();
+                return;
+            }
+
+            if (!sabotageTimer.IsStarted)
+            {
+                sabotageTimer.StartDelay(CurrentSabotageStep.TimeToFix + Utils.GetDisturbTime(2f, 2.5f));
+                return;
+            }
+
+            if (sabotageTimer.Consume())
+            {
+                CurrentSabotageStep.CompleteStep(this);
+
+                if (isBothSides && Utils.IsAnySabotageActive)
+                {
+                    sabotageTimer.Stop();
+                    return;
+                }
+
+                StopSabotageFix();
+            }
+        }
+
+        public void StopSabotageFix()
+        {
+            CurrentSabotageStep = null;
+            _timerSabotageStep = null;
+            sabotageTimer.Stop();
         }
 
         public void CancelCurrentTask()
@@ -143,6 +209,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
 
         public Func<bool> StartTask(ArtificialTask task)
         {
+            StopSabotageFix();
             CurrentTask = task;
             _doingTask = true;
             ResetPath();
@@ -169,6 +236,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
         public override void ResetPath(bool isForced = false)
         {
             bool hadPath = CurrentPath != null;
+            if (isForced) StopSabotageFix();
             base.ResetPath(isForced);
             _wasEvading = false;
             if (hadPath)
