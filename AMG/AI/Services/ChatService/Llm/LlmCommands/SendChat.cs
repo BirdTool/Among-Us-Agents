@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using AMG.AI.Services.ChatService.Llm.Agents;
 using AMG.Enums.LLMEnums;
 using AMG.Enums.SafeRpcEnums;
+using AMG.Utilities;
 
 namespace AMG.AI.Services.ChatService.Llm.LlmCommands
 {
@@ -13,6 +14,8 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
     public class SendChatCommand : CommandClass
     {
         private const int MaxChatLength = 100;
+
+        public override bool IsAvailable(LlmCommandContext ctx) => Utils.IsMeeting || Utils.IsLobby;
 
         public override (bool success, string message) Execute(LlmCommandContext ctx, string[] args)
         {

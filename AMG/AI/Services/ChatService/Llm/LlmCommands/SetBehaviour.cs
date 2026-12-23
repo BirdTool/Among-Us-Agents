@@ -30,7 +30,7 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
                 return (false, "Assistence system is unavailable.");
 
             if (args == null || args.Length == 0)
-                return (true, GetExplanation(ctx));
+                return (true, GetFullExplanation(ctx));
 
             var assistence = ctx.Brain.Assistence;
             var isImpostor = ctx.Brain.IsImpostor;
