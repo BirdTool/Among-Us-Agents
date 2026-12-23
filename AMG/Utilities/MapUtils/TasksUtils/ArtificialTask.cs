@@ -13,12 +13,14 @@ namespace AMG.Utilities.MapUtils.TasksUtils
         public int CurrentStep { get; private set; } = 0;
         public PlayerTask Task { get; set; }
         public bool IsImpostorTask { get; set; } = false;
+        public bool UseArtificialStages { get; set; } = false;
+        public bool HasMappedPositions => TaskPositions.Count > 0;
         public float BlockedUntil { get; set; } = 0f;
         public int MaxSteps
         {
             get
             {
-                if (IsImpostorTask && TaskPositions.Count > 0) return TaskPositions.Count;
+                if (TaskPositions.Count > 0 && (IsImpostorTask || UseArtificialStages)) return TaskPositions.Count;
                 return GetNormalPlayerTask()?.MaxStep ?? 1;
             }
         }
@@ -31,7 +33,7 @@ namespace AMG.Utilities.MapUtils.TasksUtils
 
         public List<TaskPosition> GetTaskPositions()
         {
-            if (IsImpostorTask && TaskPositions.Count > 0) return TaskPositions;
+            if (TaskPositions.Count > 0) return TaskPositions;
 
             var positions = new List<TaskPosition>();
             foreach (var location in GetSafeTaskLocations())
@@ -47,7 +49,26 @@ namespace AMG.Utilities.MapUtils.TasksUtils
         {
             try
             {
-                if (!IsImpostorTask)
+                if (UseArtificialStages && !IsImpostorTask)
+                {
+                    CurrentStep++;
+                    if (CurrentStep % 2 == 0)
+                    {
+                        var normalTask = GetNormalPlayerTask();
+                        normalTask.NextStep();
+                        if (normalTask.taskStep >= normalTask.MaxStep)
+                        {
+                            normalTask.taskStep = normalTask.MaxStep;
+                            if (GameData.Instance != null)
+                            {
+                                GameData.Instance.CompletedTasks++;
+                                HudManager.Instance?.taskDirtyTimer = 0f;
+                            }
+                        }
+                    }
+                    IsCompleted = CurrentStep >= MaxSteps;
+                }
+                else if (!IsImpostorTask)
                 {
                     var normalTask = GetNormalPlayerTask();
                     normalTask.NextStep();
@@ -90,7 +111,7 @@ namespace AMG.Utilities.MapUtils.TasksUtils
 
         public TaskPosition GetCurrentStepTaskPosition()
         {
-            if (IsImpostorTask && TaskPositions.Count > 0)
+            if (TaskPositions.Count > 0)
                 return TaskPositions[Math.Min(CurrentStep, TaskPositions.Count - 1)];
 
             var positions = GetTaskPositions();
@@ -156,7 +177,7 @@ namespace AMG.Utilities.MapUtils.TasksUtils
 
         public bool IsNearCurrentStep(Vector2 pos, float radius)
         {
-            if (IsImpostorTask && TaskPositions.Count > 0)
+            if (TaskPositions.Count > 0)
             {
                 var p = GetCurrentStepTaskPosition();
                 return p != null && Vector2.Distance(pos, p.Position) <= radius;

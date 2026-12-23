@@ -64,4 +64,13 @@ namespace AMG.Models.TasksModel
             MaxSuspiciousDwellSeconds = 18f;
         }
     }
+
+    public class SubmitScanTask : TaskTimer
+    {
+        public SubmitScanTask()
+        {
+            RegularTimeToFinishTheStep = 10.0f;
+            TimeDisturb = 0f;
+        }
+    }
 }

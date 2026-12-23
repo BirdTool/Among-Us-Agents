@@ -17,6 +17,7 @@ namespace AMG.AI.TasksWork
             [TaskTypes.EmptyChute] = () => new AMG.Models.TasksModel.EmptyGarbageTask(),
             [TaskTypes.CleanO2Filter] = () => new AMG.Models.TasksModel.CleanO2Filter(),
             [TaskTypes.FixWiring] = () => new AMG.Models.TasksModel.FixWiringTask(),
+            [TaskTypes.SubmitScan] = () => new AMG.Models.TasksModel.SubmitScanTask(),
         };
 
         private static readonly Dictionary<TaskTypes, TaskTimer> TaskTimer = new()
@@ -29,6 +30,7 @@ namespace AMG.AI.TasksWork
             [TaskTypes.EmptyChute] = new AMG.Models.TasksModel.EmptyGarbageTask(),
             [TaskTypes.CleanO2Filter] = new AMG.Models.TasksModel.CleanO2Filter(),
             [TaskTypes.FixWiring] = new AMG.Models.TasksModel.FixWiringTask(),
+            [TaskTypes.SubmitScan] = new AMG.Models.TasksModel.SubmitScanTask(),
         };
 
         public static TaskTimer GetTaskTimer(TaskTypes task)

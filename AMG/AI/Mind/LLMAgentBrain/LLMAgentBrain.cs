@@ -51,7 +51,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
             RemoveExpiredNameTags();
             Assistence ??= LLMDefaultAssistence.GetAssistenceByRole(this);
 
-            if (Utils.IsShip && !_alreadyWokeUp)
+            if (Utils.IsShip && !_alreadyWokeUp && !Utils.IsFreePlay)
             {
                 if (!Utils.SecondsSinceShipStart.HasValue) return;
 
@@ -136,6 +136,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
 
         public void CancelCurrentTask()
         {
+            CancelSpecialTaskSession();
             if (CurrentTask != null)
             {
                 AddTemporaryNameTag(DefaultTags.LLMDebugTags.TaskCancelled(GetTaskLabel(CurrentTask)), 3f);
@@ -161,6 +162,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
                 !Agent.myTasks.ToArray().Any(p => p.Id == CurrentTask.Id))
             {
                 AddTemporaryNameTag(DefaultTags.LLMDebugTags.TaskCompleted(GetTaskLabel(CurrentTask)), 3f);
+                CancelSpecialTaskSession();
                 AITasks.Remove(CurrentTask);
                 CurrentTask = null;
                 _doingTask = false;

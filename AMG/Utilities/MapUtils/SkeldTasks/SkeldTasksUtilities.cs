@@ -89,6 +89,32 @@ namespace AMG.Utilities.MapUtils.SkeldTasks
             return artificialTask;
         }
 
+        public static ArtificialTask GenerateFuelEngines(uint taskId, PlayerTask task, bool isImpostor)
+        {
+            var consoles = TaskConsoleRegistry.GetConsoles(TaskTypes.FuelEngines);
+            var storage = consoles.FirstOrDefault(c => c.Room == SystemTypes.Storage);
+            var upper = consoles.FirstOrDefault(c => c.Room == SystemTypes.UpperEngine);
+            var lower = consoles.FirstOrDefault(c => c.Room == SystemTypes.LowerEngine);
+            var artificialTask = new ArtificialTask
+            {
+                Id = taskId,
+                Task = task,
+                IsImpostorTask = isImpostor,
+                UseArtificialStages = !isImpostor
+            };
+            if (storage != null && upper != null && lower != null)
+            {
+                artificialTask.SetTaskPositions(
+                [
+                    new TaskPosition { Id = 0, Name = "Storage", Position = storage.Position },
+                    new TaskPosition { Id = 1, Name = "UpperEngine", Position = new Vector2(-17.949593f, -0.43373778f) },
+                    new TaskPosition { Id = 2, Name = "Storage", Position = storage.Position },
+                    new TaskPosition { Id = 3, Name = "LowerEngine", Position = new Vector2(-18.032509f, -12.80206f) }
+                ]);
+            }
+            return artificialTask;
+        }
+
         public static List<ArtificialTask> GetArtificialTasks(PlayerControl player)
         {
             List<ArtificialTask> tasks = [];
@@ -96,6 +122,12 @@ namespace AMG.Utilities.MapUtils.SkeldTasks
 
             foreach (var task in player.myTasks)
             {
+                if (task.TaskType == TaskTypes.FuelEngines)
+                {
+                    tasks.Add(GenerateFuelEngines(task.Id, task, isImpostor));
+                    continue;
+                }
+
                 if (task.TaskType == TaskTypes.FixWiring && isImpostor)
                 {
                     tasks.Add(GenerateFixWiring(task.Id, task));
