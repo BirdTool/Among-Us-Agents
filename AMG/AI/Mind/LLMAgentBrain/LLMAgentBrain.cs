@@ -6,6 +6,7 @@ using AMG.AI.Navigation;
 using AMG.AI.Tools;
 using AMG.Interfaces;
 using AMG.Models.LLMAssistence;
+using AMG.Sabotage;
 using AMG.Utilities;
 using AMG.Utilities.MapUtils.TasksUtils;
 
@@ -34,8 +35,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
             OnStuckedInPath += () => AddTemporaryNameTag(DefaultTags.LLMDebugTags.StuckOnPath, 4f);
         }
 
-        private readonly CooldownTimer sabotageTimer = new();
-        private SabotageStep _timerSabotageStep;
+        private readonly SabotageFixSession _sabotageFix = new();
 
         private bool _frozenForMeeting;
 
@@ -82,7 +82,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
             CheckCurrentTask();
             if (HasPath && !_doingTask)
             {
-                sabotageTimer.Stop(); // mudou de ideia e está andando: não mantém timer correndo
+                _sabotageFix.Release(this); // mudou de ideia e está andando: solta o console e para o timer
                 RemoveNameTag(DefaultTags.States.DoingTask);
                 var lastWaypoint = CurrentPath.Last();
                 ReplaceNameTag(DefaultTags.LLMDebugTags.WalkingTo(lastWaypoint.Room));
@@ -117,61 +117,21 @@ namespace AMG.AI.Mind.LLMAgentBrain
         {
             if (CurrentSabotageStep == null)
             {
-                if (sabotageTimer.IsStarted || _timerSabotageStep != null)
-                    StopSabotageFix();
+                if (_sabotageFix.IsActive) _sabotageFix.Release(this);
                 return;
             }
 
-            if (IsDead || !Utils.IsAnySabotageActive)
-            {
+            bool inRange = Utils.IsCloseToAnyLocation(CurrentSabotageStep.Locations, WaypointPosition, 1.5f);
+            var status = _sabotageFix.Tick(this, CurrentSabotageStep, inRange, Utils.GetDisturbTime(2f, 2.5f));
+
+            if (status is SabotageFixStatus.Finished or SabotageFixStatus.Obsolete)
                 StopSabotageFix();
-                return;
-            }
-
-            if (!Equals(_timerSabotageStep, CurrentSabotageStep))
-            {
-                sabotageTimer.Stop();
-                _timerSabotageStep = CurrentSabotageStep;
-            }
-
-            if (!Utils.IsCloseToAnyLocation(CurrentSabotageStep.Locations, WaypointPosition, 1.5f))
-            {
-                sabotageTimer.Stop();
-                return;
-            }
-
-            bool isBothSides = CurrentSabotageStep is AMG.AI.Mind.StructuredAgentBrain.Decisions.Sabotages.GenericSabotageStepBothSides;
-            if (CurrentSabotageStep.IsCompleted && isBothSides)
-            {
-                sabotageTimer.Stop();
-                return;
-            }
-
-            if (!sabotageTimer.IsStarted)
-            {
-                sabotageTimer.StartDelay(CurrentSabotageStep.TimeToFix + Utils.GetDisturbTime(2f, 2.5f));
-                return;
-            }
-
-            if (sabotageTimer.Consume())
-            {
-                CurrentSabotageStep.CompleteStep(this);
-
-                if (isBothSides && Utils.IsAnySabotageActive)
-                {
-                    sabotageTimer.Stop();
-                    return;
-                }
-
-                StopSabotageFix();
-            }
         }
 
         public void StopSabotageFix()
         {
             CurrentSabotageStep = null;
-            _timerSabotageStep = null;
-            sabotageTimer.Stop();
+            _sabotageFix.Release(this);
         }
 
         public void CancelCurrentTask()

@@ -311,6 +311,7 @@ namespace AMG.AI.Mind.StructuredAgentBrain
             _noticedASabotage = false;
             isGoingToFixASabotage = false;
             currentSabotageStep = null;
+            sabotageFix.Release(this);
             SetState(AgentState.Calculating);
         }
 
@@ -331,6 +332,7 @@ namespace AMG.AI.Mind.StructuredAgentBrain
             currentLocalTask = null;
             currentSabotageStep = null;
             currentVentToEnter = null;
+            sabotageFix.Release(this);
         }
 
         public override void CommandGoToPath(List<Waypoint> path)

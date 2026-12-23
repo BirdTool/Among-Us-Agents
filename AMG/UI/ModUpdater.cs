@@ -1,5 +1,5 @@
 using System;
-using AMG.AI.Mind.StructuredAgentBrain.Decisions.Sabotages;
+using AMG.Sabotage;
 using AMG.AI.Services.MessagesService;
 using AMG.Modules.AutoPlay;
 using UnityEngine;

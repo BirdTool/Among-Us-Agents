@@ -38,7 +38,6 @@ namespace AMG.Models.LLMAssistence
         private const float FallbackCriticalDuration = 30f;
 
         private const float OccupiedConsolePenaltyTwoPlayer = 40f;
-        private const float OccupiedConsolePenaltySinglePlayer = 20f;
         private const float AvoidedRoomCostCritical = 12f;
         private const float AvoidedRoomCostNonCritical = 18f;
         private const float KeepCurrentTargetBonusDist = 2.5f;
@@ -103,12 +102,12 @@ namespace AMG.Models.LLMAssistence
             {
                 if (step == null) continue;
 
-                bool isHoldingThisBothSides =
-                    step is AMG.AI.Mind.StructuredAgentBrain.Decisions.Sabotages.GenericSabotageStepBothSides &&
+                bool isHoldingThisStep =
+                    step.RequiresHolding &&
                     Equals(step, _targetSabotageStep) &&
                     Utils.IsAnySabotageActive;
 
-                if (step.IsCompleted && !isHoldingThisBothSides) continue;
+                if (step.IsCompleted && !isHoldingThisStep) continue;
                 if (step.Locations == null || step.Locations.Count == 0) continue;
 
                 foreach (var target in step.Locations)
@@ -121,12 +120,10 @@ namespace AMG.Models.LLMAssistence
 
                     float selectionCost = myDist;
 
-                    if (occupiedByHuman)
-                    {
-                        selectionCost += activeSabotage.StepComplete
-                            ? OccupiedConsolePenaltyTwoPlayer
-                            : OccupiedConsolePenaltySinglePlayer;
-                    }
+                    // Only the reactor needs a free scanner. For the others we go anyway:
+                    // a human may be faking, and if he is really fixing it nothing is lost.
+                    if (occupiedByHuman && activeSabotage.StepComplete)
+                        selectionCost += OccupiedConsolePenaltyTwoPlayer;
 
                     if (isAvoidedRoom)
                     {
@@ -211,12 +208,13 @@ namespace AMG.Models.LLMAssistence
 
         protected virtual bool FixSabotageAction(SabotageStep step, Waypoint waypoint, List<Waypoint> pathToCommand, float distance)
         {
-            bool isHoldingThisBothSides =
-                step is AMG.AI.Mind.StructuredAgentBrain.Decisions.Sabotages.GenericSabotageStepBothSides &&
+            bool isHoldingThisStep =
+                step != null &&
+                step.RequiresHolding &&
                 Equals(step, _targetSabotageStep) &&
                 Utils.IsAnySabotageActive;
 
-            if (Utils.CurrentSabotage == null || Brain.IsDead || Brain.IsImpostor || step == null || (step.IsCompleted && !isHoldingThisBothSides))
+            if (Utils.CurrentSabotage == null || Brain.IsDead || Brain.IsImpostor || step == null || (step.IsCompleted && !isHoldingThisStep))
             {
                 ResetFixSabotageState();
                 return true;
