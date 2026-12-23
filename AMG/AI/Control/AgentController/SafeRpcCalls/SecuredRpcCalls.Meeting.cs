@@ -109,6 +109,8 @@ namespace AMG.AI.Control.AgentController
             if (CurrentRole != RoleTypes.Judge) return SafeOverruleRpcEnums.ERROR_AgentNotJudge;
             if (targetId == AgentId) return SafeOverruleRpcEnums.ERROR_CantOverruleYourself;
 
+            if (Utils.Sabotages.IsCommsSabotaged(ShipStatus.Instance)) return SafeOverruleRpcEnums.ERROR_CommsSabotaged;
+
             var target = Utils.Players.GetPlayerByPlayerId(targetId);
             if (target == null) return SafeOverruleRpcEnums.ERROR_TargetDoesNotExist;
             if (target.Data.IsDead) return SafeOverruleRpcEnums.ERROR_TargetIsDead;

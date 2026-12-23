@@ -29,6 +29,9 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
                     return (false, "Your task progress is not known yet, so you cannot overrule yet.");
                 return (false, $"You have not completed enough tasks. You need to complete {necessaryTasks} tasks to be able to overrule a meeting vote. You have completed {completedTasks} tasks out of {totalTasks}.");
             }
+
+            if (Utils.Sabotages.IsCommsSabotaged(ShipStatus.Instance)) return (false, "error: comms sabotage is active.");
+
             var player = AMGPlayers.GetPlayer(id);
             if (player == null) return (false, "error: player not found.");
             if (player.IsDead) return (false, "error: player is dead.");
