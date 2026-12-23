@@ -1,5 +1,4 @@
 using AMG.AI.Control.AgentController;
-using AMG.AI.Mind;
 using AMG.AI.Navigation;
 using AMG.Utilities;
 using System.Collections.Generic;

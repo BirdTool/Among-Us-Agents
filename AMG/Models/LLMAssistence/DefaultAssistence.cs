@@ -98,6 +98,8 @@ namespace AMG.Models.LLMAssistence
             int round = Utils.Round.CurrentRoundNumber;
             ResetSightingsForMeeting();
             ResetBodyReactions();
+            ResetFixSabotageState();
+            ResetSabotageTracking();
             _watcherAction = null; // a reaction never continues after a meeting
             CurrentAction = null;
 

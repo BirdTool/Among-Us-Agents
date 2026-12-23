@@ -15,6 +15,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
     {
         public ArtificialTask CurrentTask;
         public ILLMAssistence Assistence { get; private set; }
+        public SabotageStep CurrentSabotageStep = null;
 
         private bool _doingTask = false;
         private bool _wasEvading = false;
