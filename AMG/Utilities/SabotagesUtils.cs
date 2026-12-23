@@ -66,8 +66,14 @@ namespace AMG.Utilities
             {
                 if (IsReactorSabotaged(shipStatus)) shipStatus.RpcUpdateSystem(SystemTypes.Reactor, (byte)16);
                 if (IsOxygenSabotaged(shipStatus)) shipStatus.RpcUpdateSystem(SystemTypes.LifeSupp, (byte)16);
-                if (IsCommsSabotaged(shipStatus)) shipStatus.RpcUpdateSystem(SystemTypes.Comms, (byte)16);
+                RepairComms(shipStatus);
                 if (IsElectricalSabotaged(shipStatus)) RepairLights(shipStatus);
+            }
+
+            public static void RepairComms(ShipStatus shipStatus)
+            {
+                if (shipStatus == null || !IsCommsSabotaged(shipStatus)) return;
+                shipStatus.RpcUpdateSystem(SystemTypes.Comms, (byte)16);
             }
 
             public static void RepairLights(ShipStatus shipStatus)
@@ -104,38 +110,34 @@ namespace AMG.Utilities
                 return false;
             }
 
-            public static bool IsO2ConsoleCompleted(ShipStatus shipStatus, int consoleId)
+            public static void FixO2Console(ShipStatus shipStatus, int consoleId)
+            {
+                if (shipStatus == null || !IsOxygenSabotaged(shipStatus)) return;
+                shipStatus.RpcUpdateSystem(SystemTypes.LifeSupp, (byte)(LifeSuppSystemType.AddUserOp | consoleId));
+            }
+
+            public static bool IsO2ConsoleDone(ShipStatus shipStatus, int consoleId)
             {
                 if (shipStatus == null || !IsOxygenSabotaged(shipStatus)) return false;
+                return shipStatus.Systems[SystemTypes.LifeSupp].Cast<LifeSuppSystemType>().GetConsoleComplete(consoleId);
+            }
 
-                try
-                {
-                    var lifeSupp = shipStatus.Systems[SystemTypes.LifeSupp].Cast<LifeSuppSystemType>();
+            public static void StartHoldingReactor(ShipStatus shipStatus, int consoleId)
+            {
+                if (shipStatus == null || !IsReactorSabotaged(shipStatus)) return;
+                shipStatus.RpcUpdateSystem(SystemTypes.Reactor, (byte)(ReactorSystemType.AddUserOp | consoleId));
+            }
 
-                    var prop = typeof(LifeSuppSystemType).GetProperty("CompletedConsoles", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-                    var field = typeof(LifeSuppSystemType).GetField("CompletedConsoles", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            public static void StopHoldingReactor(ShipStatus shipStatus, int consoleId)
+            {
+                if (shipStatus == null || !IsReactorSabotaged(shipStatus)) return;
+                shipStatus.RpcUpdateSystem(SystemTypes.Reactor, (byte)(ReactorSystemType.RemoveUserOp | consoleId));
+            }
 
-                    object completedConsoles = null;
-                    if (prop != null) completedConsoles = prop.GetValue(lifeSupp);
-                    else if (field != null) completedConsoles = field.GetValue(lifeSupp);
-
-                    if (completedConsoles != null)
-                    {
-                        var containsMethod = completedConsoles.GetType().GetMethod("Contains", new[] { typeof(int) }) ??
-                                             completedConsoles.GetType().GetMethod("Contains");
-
-                        if (containsMethod != null)
-                        {
-                            return (bool)containsMethod.Invoke(completedConsoles, new object[] { consoleId });
-                        }
-                    }
-                }
-                catch
-                {
-                    // Ignore reflection errors and fallback to false
-                }
-
-                return false;
+            public static bool IsReactorConsoleHeld(ShipStatus shipStatus, int consoleId)
+            {
+                if (shipStatus == null || !IsReactorSabotaged(shipStatus)) return false;
+                return shipStatus.Systems[SystemTypes.Reactor].Cast<ReactorSystemType>().GetConsoleComplete(consoleId);
             }
 
             public static bool IsDoorClosed(SystemTypes room)

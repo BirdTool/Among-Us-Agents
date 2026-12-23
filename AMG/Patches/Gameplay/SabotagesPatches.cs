@@ -1,4 +1,4 @@
-using AMG.AI.Mind.StructuredAgentBrain.Decisions.Sabotages;
+using AMG.Sabotage;
 using HarmonyLib;
 
 namespace AMG.Patches.Gameplay

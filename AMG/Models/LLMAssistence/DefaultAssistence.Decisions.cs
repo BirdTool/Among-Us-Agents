@@ -18,7 +18,8 @@ namespace AMG.Models.LLMAssistence
         AvoidRoom,
         FollowPlayer,
         PatrolRooms,
-        Observe
+        Observe,
+        FixSabotage
     }
 
     public partial class LLMDefaultAssistence
@@ -81,6 +82,10 @@ namespace AMG.Models.LLMAssistence
             if (observeDecision != null)
                 candidates.Add((AgentDecisionType.Observe, observeDecision));
 
+            var fixSabotageDecision = TryCalculateDecision(CalculateFixSabotageDecision);
+            if (fixSabotageDecision != null)
+                candidates.Add((AgentDecisionType.FixSabotage, fixSabotageDecision));
+
             if (candidates.Count == 0)
             {
                 if (_currentDecisionType != AgentDecisionType.None)
@@ -97,7 +102,6 @@ namespace AMG.Models.LLMAssistence
 
             var (type, decision) = candidates.OrderByDescending(c => c.decision.Score).First();
 
-
             if (type != _currentDecisionType)
             {
                 Brain.AddTemporaryNameTag(DefaultTags.LLMDebugTags.DecisionChanged(_currentDecisionType, type), 4f);
@@ -108,6 +112,7 @@ namespace AMG.Models.LLMAssistence
                     AgentDecisionType.AvoidRoom => ResetAvoidRoomState,
                     AgentDecisionType.FollowPlayer => ResetFollowPlayerState,
                     AgentDecisionType.PatrolRooms => ResetPatrolRoomsState,
+                    AgentDecisionType.FixSabotage => ResetFixSabotageState,
                     _ => null
                 };
                 

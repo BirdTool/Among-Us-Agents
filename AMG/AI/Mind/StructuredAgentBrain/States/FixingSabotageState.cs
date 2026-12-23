@@ -1,44 +1,25 @@
-using AMG.AI.Tools;
 using AMG.Enums.AgentEnums;
+using AMG.Sabotage;
 using AMG.Utilities;
 
 namespace AMG.AI.Mind.StructuredAgentBrain
 {
     public partial class StructuredAgentBrain
     {
-        private readonly CooldownTimer sabotageTimer = new();
+        private readonly SabotageFixSession sabotageFix = new();
 
         private void UpdateFixingSabotage()
         {
-            if (!Utils.IsAnySabotageActive || currentSabotageStep == null)
-            {
-                currentSabotageStep = null;
-                sabotageTimer.Stop();
-                SetState(AgentState.Calculating);
-                return;
-            }
+            var step = currentSabotageStep;
+            bool inRange = step != null && Utils.IsCloseToAnyLocation(step.Locations, WaypointPosition, 1.5f);
 
-            if (!sabotageTimer.IsStarted)
-            {
-                if (currentSabotageStep.IsCompleted && currentSabotageStep is AMG.AI.Mind.StructuredAgentBrain.Decisions.Sabotages.GenericSabotageStepBothSides)
-                    return;
+            var status = sabotageFix.Tick(this, step, inRange, ReactionTime);
 
-                sabotageTimer.StartDelay(currentSabotageStep.TimeToFix + ReactionTime);
-                return;
-            }
+            if (status is SabotageFixStatus.Working or SabotageFixStatus.Holding) return;
 
-            if (sabotageTimer.Consume())
-            {
-                currentSabotageStep.CompleteStep(this);
-                
-                if (currentSabotageStep is AMG.AI.Mind.StructuredAgentBrain.Decisions.Sabotages.GenericSabotageStepBothSides && Utils.IsAnySabotageActive)
-                    return; 
-
-                currentSabotageStep = null;
-                isGoingToFixASabotage = false;
-                
-                SetState(AgentState.Calculating);
-            }
+            currentSabotageStep = null;
+            isGoingToFixASabotage = false;
+            SetState(AgentState.Calculating);
         }
     }
 }

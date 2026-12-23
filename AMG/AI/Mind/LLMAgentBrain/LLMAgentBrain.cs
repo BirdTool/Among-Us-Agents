@@ -6,6 +6,7 @@ using AMG.AI.Navigation;
 using AMG.AI.Tools;
 using AMG.Interfaces;
 using AMG.Models.LLMAssistence;
+using AMG.Sabotage;
 using AMG.Utilities;
 using AMG.Utilities.MapUtils.TasksUtils;
 
@@ -15,6 +16,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
     {
         public ArtificialTask CurrentTask;
         public ILLMAssistence Assistence { get; private set; }
+        public SabotageStep CurrentSabotageStep = null;
 
         private bool _doingTask = false;
         private bool _wasEvading = false;
@@ -32,6 +34,8 @@ namespace AMG.AI.Mind.LLMAgentBrain
             Assistence = LLMDefaultAssistence.GetAssistenceByRole(this);
             OnStuckedInPath += () => AddTemporaryNameTag(DefaultTags.LLMDebugTags.StuckOnPath, 4f);
         }
+
+        private readonly SabotageFixSession _sabotageFix = new();
 
         private bool _frozenForMeeting;
 
@@ -65,10 +69,11 @@ namespace AMG.AI.Mind.LLMAgentBrain
                 {
                     _frozenForMeeting = true;
                     CancelCurrentTask();
+                    StopSabotageFix();
                     ResetPath(true);
                 }
                 if (_chatService == null) InstanceLlmChatService();
-                _chatService.PumpSummaries();   // the summary of the meeting that just ended arrives while the exile plays
+                _chatService.PumpSummaries();
                 if (Utils.IsMeeting) _chatService.Update();
                 return;
             }
@@ -77,6 +82,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
             CheckCurrentTask();
             if (HasPath && !_doingTask)
             {
+                _sabotageFix.Release(this); // mudou de ideia e está andando: solta o console e para o timer
                 RemoveNameTag(DefaultTags.States.DoingTask);
                 var lastWaypoint = CurrentPath.Last();
                 ReplaceNameTag(DefaultTags.LLMDebugTags.WalkingTo(lastWaypoint.Room));
@@ -97,14 +103,35 @@ namespace AMG.AI.Mind.LLMAgentBrain
                         RemoveNameTag(DefaultTags.States.DoingTask);
                     }
                 }
+
+                UpdateSabotageFix();
             }
 
             if (_chatService == null) InstanceLlmChatService();
-
             _chatService.PumpSummaries();
-            if (Utils.IsMeeting) _chatService.Update();
 
             Assistence?.Update();
+        }
+
+        private void UpdateSabotageFix()
+        {
+            if (CurrentSabotageStep == null)
+            {
+                if (_sabotageFix.IsActive) _sabotageFix.Release(this);
+                return;
+            }
+
+            bool inRange = Utils.IsCloseToAnyLocation(CurrentSabotageStep.Locations, WaypointPosition, 1.5f);
+            var status = _sabotageFix.Tick(this, CurrentSabotageStep, inRange, Utils.GetDisturbTime(2f, 2.5f));
+
+            if (status is SabotageFixStatus.Finished or SabotageFixStatus.Obsolete)
+                StopSabotageFix();
+        }
+
+        public void StopSabotageFix()
+        {
+            CurrentSabotageStep = null;
+            _sabotageFix.Release(this);
         }
 
         public void CancelCurrentTask()
@@ -142,6 +169,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
 
         public Func<bool> StartTask(ArtificialTask task)
         {
+            StopSabotageFix();
             CurrentTask = task;
             _doingTask = true;
             ResetPath();
@@ -168,6 +196,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
         public override void ResetPath(bool isForced = false)
         {
             bool hadPath = CurrentPath != null;
+            if (isForced) StopSabotageFix();
             base.ResetPath(isForced);
             _wasEvading = false;
             if (hadPath)
