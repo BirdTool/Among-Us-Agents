@@ -102,16 +102,14 @@ namespace AMG.Utilities.MapUtils.SkeldTasks
                 IsImpostorTask = isImpostor,
                 UseArtificialStages = !isImpostor
             };
-            if (storage != null && upper != null && lower != null)
-            {
-                artificialTask.SetTaskPositions(
-                [
-                    new TaskPosition { Id = 0, Name = "Storage", Position = storage.Position },
-                    new TaskPosition { Id = 1, Name = "UpperEngine", Position = new Vector2(-17.949593f, -0.43373778f) },
-                    new TaskPosition { Id = 2, Name = "Storage", Position = storage.Position },
-                    new TaskPosition { Id = 3, Name = "LowerEngine", Position = new Vector2(-18.032509f, -12.80206f) }
-                ]);
-            }
+            var storagePos = storage?.Position ?? new Vector2(-2.84f, -13.89f);
+            artificialTask.SetTaskPositions(
+            [
+                new TaskPosition { Id = 0, Name = "Storage", Position = storagePos },
+                new TaskPosition { Id = 1, Name = "UpperEngine", Position = new Vector2(-17.949593f, -0.43373778f) },
+                new TaskPosition { Id = 2, Name = "Storage", Position = storagePos },
+                new TaskPosition { Id = 3, Name = "LowerEngine", Position = new Vector2(-18.032509f, -12.80206f) }
+            ]);
             return artificialTask;
         }
 
