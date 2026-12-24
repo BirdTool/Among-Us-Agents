@@ -98,10 +98,9 @@ namespace AMG.AI.Mind.LLMAgentBrain
                     if (TryExecuteTask(CurrentTask))
                     {
                         AddTemporaryNameTag(DefaultTags.LLMDebugTags.TaskCompleted(GetTaskLabel(CurrentTask)), 3f);
-                        CurrentTask = null;
-                        _doingTask = false;
-                        RemoveNameTag(DefaultTags.States.DoingTask);
+                        ResetTaskDoing();
                     }
+                    else if (!CanExecuteTask(CurrentTask)) ResetTaskDoing();
                 }
 
                 UpdateSabotageFix();
@@ -111,6 +110,13 @@ namespace AMG.AI.Mind.LLMAgentBrain
             _chatService.PumpSummaries();
 
             Assistence?.Update();
+        }
+
+        private void ResetTaskDoing()
+        {
+            CurrentTask = null;
+            _doingTask = false;
+            RemoveNameTag(DefaultTags.States.DoingTask);
         }
 
         private void UpdateSabotageFix()
