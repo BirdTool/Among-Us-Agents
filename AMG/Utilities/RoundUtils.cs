@@ -30,6 +30,15 @@ namespace AMG.Utilities
                 CurrentRound.Bodies.Add(body);
             }
 
+            public static void RemoveNonDeadBodies()
+            {
+                foreach (var body in CurrentRoundDeadBodies.ToList())
+                {
+                    var player = AMGPlayers.GetPlayer(body.PlayerId);
+                    if (!player.IsDead) CurrentRoundDeadBodies.Remove(body);
+                }
+            }
+
             public static void ClearRounds()
             {
                 Rounds.Clear();
