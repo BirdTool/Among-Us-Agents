@@ -1,4 +1,3 @@
-﻿using AMG.Patches.Gameplay.Signals;
 using AMG.Utilities;
 using HarmonyLib;
 using UnityEngine;
@@ -9,10 +8,12 @@ namespace AMG.Patches.RoundPatches
     public static class KillPatches
     {
         [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.MurderPlayer))]
-        [HarmonyPrefix]
-        private static void MurderPlayer_Prefix(PlayerControl __instance, PlayerControl target)
+        [HarmonyPostfix]
+        private static void MurderPlayer_Postfix(PlayerControl __instance, PlayerControl target, MurderResultFlags resultFlags)
         {
-            if (!MurderSignals.IsKillGoingThrough(target)) return;
+            if (target == null || target.Data == null) return;
+            if ((resultFlags & MurderResultFlags.FailedProtected) != 0) return;
+            if ((resultFlags & MurderResultFlags.Succeeded) == 0 || !target.Data.IsDead) return;
 
             var isViper = __instance.Data.Role.Role == AmongUs.GameOptions.RoleTypes.Viper;
             Utils.Round.AddDeadBody(new RoundDeadBody
