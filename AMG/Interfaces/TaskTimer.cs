@@ -13,7 +13,7 @@ namespace AMG.Interfaces
 
         public int Points => 0;
 
-        public bool Execute()
+        public virtual bool Execute()
         {
             if (Timer == float.MaxValue)
             {
@@ -29,7 +29,7 @@ namespace AMG.Interfaces
             Timer = float.MaxValue;
         }
 
-        public void StartTimer()
+        public virtual void StartTimer()
         {
             Timer = Time.time + Utils.GetDisturbTime(RegularTimeToFinishTheStep, TimeDisturb);
         }

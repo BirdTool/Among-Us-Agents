@@ -45,7 +45,7 @@ namespace AMG.AI.Control.AgentController
                 EndSpecialTask(artificialTask, true);
                 artificialTask.NextStep();
                 if (artificialTask.IsCompleted) AITasks.Remove(artificialTask);
-                else AITasks[artificialTask] = TasksGroup.GetTaskOrGeneric(artificialTask.Task.TaskType);
+                else aiTask.Cancel();
             }
             else if (CanExecuteTask(artificialTask))
             {
