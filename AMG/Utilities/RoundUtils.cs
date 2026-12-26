@@ -32,9 +32,10 @@ namespace AMG.Utilities
 
             public static void RemoveNonDeadBodies()
             {
-                foreach (var body in CurrentRoundDeadBodies.ToList())
+                if (CurrentRoundDeadBodies == null || CurrentRoundDeadBodies.Count == 0) return;
+                foreach (var body in CurrentRoundDeadBodies)
                 {
-                    var player = AMGPlayers.GetPlayer(body.PlayerId);
+                    var player = GameData.Instance.GetPlayerById(body.PlayerId);
                     if (!player.IsDead) CurrentRoundDeadBodies.Remove(body);
                 }
             }

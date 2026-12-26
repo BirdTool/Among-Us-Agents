@@ -11,7 +11,7 @@ namespace AMG.AI.Control.AgentController
 
         public ReportDeadBodyRpcEnums SafeReportBodyNotExecute(byte playerId)
         {
-            var playerInfoToReport = AMGPlayers.GetPlayer(playerId);
+            var playerInfoToReport = GameData.Instance.GetPlayerById(playerId);
             if (playerInfoToReport == null) return ReportDeadBodyRpcEnums.ERROR_BodyDoesNotExist;
             if (!playerInfoToReport.IsDead) return ReportDeadBodyRpcEnums.ERROR_TargetIsNotDead;
             if (playerInfoToReport.PlayerId == Agent.PlayerId) return ReportDeadBodyRpcEnums.ERROR_CannotReportYourself;
@@ -28,7 +28,7 @@ namespace AMG.AI.Control.AgentController
 
         public ReportDeadBodyRpcEnums SafeReportBodyNotExecute(RoundDeadBody body)
         {
-            var playerInfoToReport = AMGPlayers.GetPlayer(body.PlayerId);
+            var playerInfoToReport = GameData.Instance.GetPlayerById(body.PlayerId);
             if (playerInfoToReport == null) return ReportDeadBodyRpcEnums.ERROR_BodyDoesNotExist;
             if (!playerInfoToReport.IsDead) return ReportDeadBodyRpcEnums.ERROR_TargetIsNotDead;
             if (playerInfoToReport.PlayerId == Agent.PlayerId) return ReportDeadBodyRpcEnums.ERROR_CannotReportYourself;
