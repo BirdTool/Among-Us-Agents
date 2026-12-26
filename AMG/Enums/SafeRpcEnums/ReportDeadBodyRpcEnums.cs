@@ -5,6 +5,8 @@ namespace AMG.Enums.SafeRpcEnums
         ERROR_BodyTooFar,
         ERROR_BodyDoesNotExist,
         ERROR_AgentIsDead,
+        ERROR_TargetIsNotDead,
+        ERROR_CannotReportYourself,
         SUCCESS
     }
 }

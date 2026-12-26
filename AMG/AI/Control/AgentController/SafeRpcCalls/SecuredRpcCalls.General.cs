@@ -1,8 +1,6 @@
 using System.Linq;
 using AMG.Enums.SafeRpcEnums;
-using AMG.UI.UIActions;
 using AMG.Utilities;
-using AmongUs.GameOptions;
 using UnityEngine;
 
 namespace AMG.AI.Control.AgentController
@@ -13,8 +11,11 @@ namespace AMG.AI.Control.AgentController
 
         public ReportDeadBodyRpcEnums SafeReportBodyNotExecute(byte playerId)
         {
-            var playerInfoToReport = GameData.Instance.GetPlayerById(playerId);
+            var playerInfoToReport = AMGPlayers.GetPlayer(playerId);
             if (playerInfoToReport == null) return ReportDeadBodyRpcEnums.ERROR_BodyDoesNotExist;
+            if (!playerInfoToReport.IsDead) return ReportDeadBodyRpcEnums.ERROR_TargetIsNotDead;
+            if (playerInfoToReport.PlayerId == Agent.PlayerId) return ReportDeadBodyRpcEnums.ERROR_CannotReportYourself;
+            if (IsDead) return ReportDeadBodyRpcEnums.ERROR_AgentIsDead;
 
             var body = GetDeadBodyByPlayerId(playerId);
             if (body == null) return ReportDeadBodyRpcEnums.ERROR_BodyDoesNotExist;
@@ -22,20 +23,19 @@ namespace AMG.AI.Control.AgentController
             float dist = Vector2.Distance(Vector2Position, body.Position);
             if (dist > 3.4f) return ReportDeadBodyRpcEnums.ERROR_BodyTooFar;
 
-            if (IsDead) return ReportDeadBodyRpcEnums.ERROR_AgentIsDead;
-
             return ReportDeadBodyRpcEnums.SUCCESS;
         }
 
         public ReportDeadBodyRpcEnums SafeReportBodyNotExecute(RoundDeadBody body)
         {
-            var playerInfoToReport = GameData.Instance.GetPlayerById(body.PlayerId);
+            var playerInfoToReport = AMGPlayers.GetPlayer(body.PlayerId);
             if (playerInfoToReport == null) return ReportDeadBodyRpcEnums.ERROR_BodyDoesNotExist;
+            if (!playerInfoToReport.IsDead) return ReportDeadBodyRpcEnums.ERROR_TargetIsNotDead;
+            if (playerInfoToReport.PlayerId == Agent.PlayerId) return ReportDeadBodyRpcEnums.ERROR_CannotReportYourself;
+            if (IsDead) return ReportDeadBodyRpcEnums.ERROR_AgentIsDead;
 
             float dist = Vector2.Distance(Vector2Position, body.Position);
             if (dist > 3.4f) return ReportDeadBodyRpcEnums.ERROR_BodyTooFar;
-
-            if (IsDead) return ReportDeadBodyRpcEnums.ERROR_AgentIsDead;
 
             return ReportDeadBodyRpcEnums.SUCCESS;
         }
