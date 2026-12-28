@@ -31,6 +31,7 @@ namespace AMG.AI.Control.AgentController
             if (targetId == AgentId) return SafeTrackRpcEnums.ERROR_CantTrackYourself;
             if (IsTracking) return SafeTrackRpcEnums.ERROR_AlreadyTracking;
             if (Time.time < TrackingCooldownUntil) return SafeTrackRpcEnums.ERROR_InCooldown;
+            if (TrackerRoleOrNull?.cooldownSecondsRemaining > 0f) return SafeTrackRpcEnums.ERROR_InCooldown;
             if (Utils.Sabotages.IsCommsSabotaged(ShipStatus.Instance)) return SafeTrackRpcEnums.ERROR_CommsSabotaged;
 
             var target = Utils.Players.GetPlayerByPlayerId(targetId);
