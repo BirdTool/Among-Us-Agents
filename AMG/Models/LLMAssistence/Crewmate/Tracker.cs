@@ -23,6 +23,7 @@ namespace AMG.Models.LLMAssistence.Crewmate
         private readonly List<(float time, Vector2 position)> _positionSamples = [];
         private byte? _routeApparentId;
         private Vector2? _lastShownPosition;
+        private float _lastShownTime;
         private bool _notedLookChange;
         private bool _notedInvisible;
         private bool _notedVentJump;
@@ -60,7 +61,7 @@ namespace AMG.Models.LLMAssistence.Crewmate
                     Brain.AddObservation($"Started tracking: {_routeTargetColour}", Brain.Vector2Position, true);
                 }
 
-                if (target?.Player != null)
+                if (target?.Player != null && !Utils.IsMeeting && !Utils.IsExiling)
                 {
                     _positionSamples.Add((Time.time, target.Player.GetTruePosition()));
                     float shownTime = Time.time - Brain.TrackingDelay;
@@ -83,13 +84,16 @@ namespace AMG.Models.LLMAssistence.Crewmate
                 CheckInvisible(target);
 
                 string stopReason = null;
-                var vanilla = Brain.Agent.Data.Role.Cast<TrackerRole>();
+                var vanilla = Brain.Agent?.Data?.Role?.TryCast<TrackerRole>();
+                if (Brain.IsDead) stopReason = "you died";
                 if (vanilla != null && !vanilla.isTrackingActive &&
                     Time.time - Brain.TrackingStartedAt < Brain.TrackingDuration - 0.5f &&
                     !Utils.Sabotages.IsCommsSabotaged(ShipStatus.Instance) &&
                     target != null && target.IsAlive && !Utils.IsMeeting)
                     stopReason = "you stopped tracking manually";
-                else if (target == null || !target.IsAlive) stopReason = "the tracked player was killed";
+                else if (target == null || target.Left) stopReason = "the tracked player left the game";
+                else if (target.HasBeenEjected) stopReason = "the tracked player was ejected";
+                else if (!target.IsAlive) stopReason = "the tracked player was killed";
                 else if (Utils.Sabotages.IsCommsSabotaged(ShipStatus.Instance)) stopReason = "comms were sabotaged";
                 else if (Utils.IsMeeting) stopReason = "the meeting started";
                 else if (Time.time - Brain.TrackingStartedAt >= Brain.TrackingDuration) stopReason = "tracking time ended";
@@ -116,7 +120,8 @@ namespace AMG.Models.LLMAssistence.Crewmate
         {
             if (_lastShownPosition.HasValue)
             {
-                float jump = Vector2.Distance(_lastShownPosition.Value, shownPosition);
+                float dt = Mathf.Max(Time.time - _lastShownTime, 0.001f);
+                float jump = Vector2.Distance(_lastShownPosition.Value, shownPosition) - 5f * dt;
                 if (jump > 3f && !_notedVentJump)
                 {
                     _notedVentJump = true;
@@ -132,6 +137,7 @@ namespace AMG.Models.LLMAssistence.Crewmate
                 }
             }
             _lastShownPosition = shownPosition;
+            _lastShownTime = Time.time;
         }
 
         private void CheckLookChange(AMGPlayerData target)
@@ -155,10 +161,10 @@ namespace AMG.Models.LLMAssistence.Crewmate
             if (_notedInvisible || target?.Player == null) return;
             Vector2 targetPos = target.Player.GetTruePosition();
             bool near = Vector2.Distance(Brain.Vector2Position, targetPos) < 4f;
-            bool visible = (Brain.NearbyPlayersInVision ?? []).Any(p => p != null && p.PlayerId == target.PlayerId);
+            bool invisible = target.Player.Data?.Role is PhantomRole phantom && phantom.isInvisible;
             bool lineOfSight = Utils.CanSeeTheTarget(Brain.Vector2Position, targetPos, 7.5f);
 
-            if (near && lineOfSight && !visible)
+            if (near && lineOfSight && invisible)
             {
                 if (_invisibleSince < 0f) _invisibleSince = Time.time;
                 if (Time.time - _invisibleSince >= 1f)
@@ -188,6 +194,7 @@ namespace AMG.Models.LLMAssistence.Crewmate
         {
             if (Brain.IsDead || Brain.IsTracking || !Utils.IsShip || Utils.IsMeeting) return null;
             if (Time.time < Brain.TrackingCooldownUntil) return null;
+            if (Brain.Agent?.Data?.Role?.TryCast<TrackerRole>()?.cooldownSecondsRemaining > 0f) return null;
             if (Utils.Sabotages.IsCommsSabotaged(ShipStatus.Instance)) return null;
             if (TrackPlayers == null || TrackPlayers.Count == 0) return null;
 
@@ -208,8 +215,15 @@ namespace AMG.Models.LLMAssistence.Crewmate
 
             if (candidates.Count == 0) return null;
 
+            var urgentHunt = candidates
+                .Where(c => !c.isVisible && c.priority > 0.85f && !_gaveUpHuntIds.Contains(c.player.PlayerId))
+                .OrderByDescending(c => c.priority)
+                .FirstOrDefault();
+            bool visibleBeatsHunt = urgentHunt.player == null ||
+                candidates.Any(c => c.isVisible && c.priority >= urgentHunt.priority);
+
             var visibleCandidates = candidates.Where(c => c.isVisible).ToList();
-            if (visibleCandidates.Count > 0)
+            if (visibleCandidates.Count > 0 && visibleBeatsHunt)
             {
                 var chosen = visibleCandidates
                     .OrderByDescending(c => c.priority)

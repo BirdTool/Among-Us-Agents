@@ -36,7 +36,7 @@ namespace AMG.AI.Control.AgentController
 
             var target = Utils.Players.GetPlayerByPlayerId(targetId);
             if (target == null) return SafeTrackRpcEnums.ERROR_TargetDoesNotExist;
-            if (target.Data.IsDead) return SafeTrackRpcEnums.ERROR_TargetIsDead;
+            if (target.Data?.IsDead == true) return SafeTrackRpcEnums.ERROR_TargetIsDead;
 
             var tracker = TrackerRoleOrNull;
             if (tracker == null) return SafeTrackRpcEnums.ERROR_AgentNotTracker;
@@ -60,6 +60,12 @@ namespace AMG.AI.Control.AgentController
             catch (Exception ex)
             {
                 LogManager.LogError($"[Tracker] UseAbility failed (targetId={targetId}): {ex}");
+                return SafeTrackRpcEnums.FAILED_UnknownError;
+            }
+
+            if (TrackerRoleOrNull?.isTrackingActive != true)
+            {
+                LogManager.LogError($"[Tracker] UseAbility did not start tracking (targetId={targetId})");
                 return SafeTrackRpcEnums.FAILED_UnknownError;
             }
 

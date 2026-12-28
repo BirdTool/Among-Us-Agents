@@ -226,7 +226,10 @@ namespace AMG.AI.Services.ChatService.Llm.Agents
             if (ctx.Brain.IsTracking && ctx.Brain.TrackingTargetId.HasValue)
             {
                 var target = AMGPlayers.GetPlayer(ctx.Brain.TrackingTargetId.Value);
-                sb.AppendLine($"Tracker status: currently tracking {target?.PlayerColour ?? "unknown"}.");
+                string apparentColour = target?.Player != null
+                    ? AMGPlayers.GetPlayer(AMG.Models.LLMAssistence.LLMDefaultAssistence.ApparentId(target.Player))?.PlayerColour
+                    : null;
+                sb.AppendLine($"Tracker status: currently tracking {apparentColour ?? "unknown"}.");
             }
             else
             {
