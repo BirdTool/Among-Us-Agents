@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using AMG.AI.Mind.LLMAgentBrain;
 using AMG.AI.Services.ChatService.Llm;
+using AMG.AI.Services.ChatService.Llm.Agents;
 using AMG.AI.Services.MeetingService;
 using AMG.Enums.LLMEnums;
 using AMG.Utilities;
@@ -301,6 +302,8 @@ namespace AMG.Models.LLM
             Add(GetCustomPersona());
             Add(LlmPlayerInfo(ctx.Brain));
             Add(GetRoleInfo(ctx.Service));
+            if (ctx.Brain.CurrentRole == AmongUs.GameOptions.RoleTypes.Judge)
+                Add(AgentPrompts.GetJudgePrompt(ctx));
             Add(GetImpostorInfo(ctx.Service));
             Add(GetPlayersInfo(ctx.Service));
             Add(GetMeetingInfo(ctx.Service));

@@ -1,4 +1,6 @@
 using System.Linq;
+using System.Text;
+using AMG.Utilities;
 
 namespace AMG.AI.Services.ChatService.Llm.Agents
 {
@@ -140,5 +142,44 @@ namespace AMG.AI.Services.ChatService.Llm.Agents
             Answer ONLY with a JSON object, nothing before or after it:
             {"shortSummary": "<short>", "longSummary": "<long>", "behaviour": []}
             """;
+
+        public static string GetJudgePrompt(LlmCommandContext ctx)
+        {
+            if (ctx.Brain.CurrentRole != AmongUs.GameOptions.RoleTypes.Judge) return "You are not judge.";
+            var sb = new StringBuilder();
+
+            sb.AppendLine(
+                """
+                You are the Judge. Your overrule is once per game and needs tasks done.
+                Use it when:
+                - Everyone is voting you out and you can judge: judge your best
+                suspect. If you are right, say so in chat and gain trust. If you
+                are wrong, you were leaving anyway, and your pick is now cleared.
+                - The vote is going to someone else but you are +90% sure it is
+                another player: judge that player instead of wasting the vote.
+                Do not judge on a guess early: a wrong judge ejects you and clears
+                a suspect for free.
+                Announce it in chat when you judge ("i'll judge maroon") unless
+                announcing would change votes against you.
+                """
+            );
+
+            sb.AppendLine("Judge status:");
+
+            var judge = ctx.Brain.Agent.Data.Role.Cast<JudgeRole>();
+            if (!judge.HasAnOverruleUse)
+                sb.AppendLine("You have already judged once; you cannot judge again.");
+            else if (judge.HasAlreadyOverruledThisMeeting)
+            {
+                var player = AMGPlayers.GetPlayer(judge.OverruledPlayerId);
+                sb.AppendLine($"You already judged: {player.PlayerColour} {player.PlayerName}");
+            }
+            else if (judge.IsBlockedByTasks())
+                sb.AppendLine($"You must complete {judge.TasksRemaining()} more tasks before you can judge.");
+            else
+                sb.AppendLine("You can judge.");
+
+            return sb.ToString();
+        }
     }
 }
