@@ -9,6 +9,7 @@ using AMG.Models.LLMAssistence;
 using AMG.Sabotage;
 using AMG.Utilities;
 using AMG.Utilities.MapUtils.TasksUtils;
+using UnityEngine;
 
 namespace AMG.AI.Mind.LLMAgentBrain
 {
@@ -39,8 +40,19 @@ namespace AMG.AI.Mind.LLMAgentBrain
 
         private bool _frozenForMeeting;
 
+        private Func<bool> _overrideAction;
+
         void Update()
         {
+            if (_overrideAction != null)
+            {
+                if (_overrideAction())
+                {
+                    _overrideAction = null;
+                }
+                return;
+            }
+
             if (Data.GlobalVariables.IsStopped) return;
             if (Utils.IsLobby)
             {
@@ -111,6 +123,13 @@ namespace AMG.AI.Mind.LLMAgentBrain
 
             Assistence?.Update();
         }
+
+        public void SetOverrideUpdate(Func<bool> action)
+        {
+            _overrideAction = action;
+        }
+
+        public bool HasOverrideUpdate() => _overrideAction != null;
 
         private void ResetTaskDoing()
         {
