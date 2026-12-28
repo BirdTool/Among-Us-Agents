@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Text;
+using AMG.Models.LLMAssistence.Crewmate;
 using AMG.Utilities;
 
 namespace AMG.AI.Services.ChatService.Llm.Agents
@@ -205,6 +206,37 @@ namespace AMG.AI.Services.ChatService.Llm.Agents
                 }
             }
 
+            return sb.ToString();
+        }
+
+        public static string GetTrackerPrompt(LlmCommandContext ctx)
+        {
+            if (ctx.Brain.CurrentRole != AmongUs.GameOptions.RoleTypes.Tracker) return "You are not tracker.";
+            var sb = new StringBuilder();
+            sb.AppendLine(
+                """
+                You are the Tracker. You plant a tracker on a player near you and see their route on your map for a limited time.
+                Choose who to track with trackPlayers in setBehaviour: higher priority means you hunt that player harder to track them. Priority above 0.85 makes you drop tasks and search for them.
+                Track your main suspect to check their route, or someone you trust to confirm their alibi. While tracking, you never switch target until it ends.
+                The route you see is delayed by the Tracking Delay setting, and comms sabotage ends tracking.
+                Do not announce you are the Tracker all the time. Only reveal it if asked, or to escape an accusation, or when your route is strong proof.
+                A route alone is not proof of a kill. Say what the route shows and what it does not show.
+                """
+            );
+            if (ctx.Brain.IsTracking && ctx.Brain.TrackingTargetId.HasValue)
+            {
+                var target = AMGPlayers.GetPlayer(ctx.Brain.TrackingTargetId.Value);
+                sb.AppendLine($"Tracker status: currently tracking {target?.PlayerColour ?? "unknown"}.");
+            }
+            else
+            {
+                sb.AppendLine("Tracker status: not tracking anyone.");
+            }
+            if (ctx.Brain.Assistence is TrackerAssistence tracker)
+            {
+                string routes = tracker.RoutesText();
+                if (!string.IsNullOrWhiteSpace(routes)) sb.AppendLine(routes);
+            }
             return sb.ToString();
         }
     }

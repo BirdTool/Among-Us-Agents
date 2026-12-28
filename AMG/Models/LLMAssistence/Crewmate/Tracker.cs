@@ -16,6 +16,89 @@ namespace AMG.Models.LLMAssistence.Crewmate
         private Waypoint _lastSeenHuntWaypoint;
         private readonly HashSet<byte> _gaveUpHuntIds = [];
 
+        private readonly List<(string colour, List<string> route)> _routes = [];
+        private byte? _routeTargetId;
+        private string _routeTargetColour;
+        private string _lastRouteRoom;
+        private readonly List<(float time, Vector2 position)> _positionSamples = [];
+
+        public string RoutesText()
+        {
+            if (_routes.Count == 0) return "";
+            var lines = new List<string> { "Routes of players you tracked:" };
+            foreach (var (colour, route) in _routes)
+                lines.Add($"{colour}: {string.Join(" -> ", route)}");
+            return string.Join("\n", lines);
+        }
+
+        protected override void RoleUpdate()
+        {
+            if (Brain.IsTracking && Brain.TrackingTargetId.HasValue)
+            {
+                byte targetId = Brain.TrackingTargetId.Value;
+                var target = AMGPlayers.GetPlayer(targetId);
+
+                if (_routeTargetId != targetId)
+                {
+                    _routeTargetId = targetId;
+                    _routeTargetColour = target?.PlayerColour ?? $"player {targetId}";
+                    _lastRouteRoom = null;
+                    _positionSamples.Clear();
+                    _routes.Add((_routeTargetColour, []));
+                    Brain.AddObservation($"Started tracking: {_routeTargetColour}", Brain.Vector2Position, true);
+                }
+
+                if (target?.Player != null)
+                {
+                    _positionSamples.Add((Time.time, target.Player.GetTruePosition()));
+                    float shownTime = Time.time - Brain.TrackingDelay;
+                    var shown = _positionSamples.LastOrDefault(sample => sample.time <= shownTime);
+                    if (shown.position != default)
+                    {
+                        string room = RoomLabel(shown.position);
+                        if (room != _lastRouteRoom)
+                        {
+                            _lastRouteRoom = room;
+                            int second = (int)(Utils.SecondsSinceShipStart ?? 0f);
+                            _routes[^1].route.Add($"{second}: {room}");
+                        }
+                    }
+                    _positionSamples.RemoveAll(sample => sample.time < shownTime - 1f);
+                }
+
+                string stopReason = null;
+                if (target == null || !target.IsAlive) stopReason = "the tracked player was killed";
+                else if (Utils.Sabotages.IsCommsSabotaged(ShipStatus.Instance)) stopReason = "comms were sabotaged";
+                else if (Utils.IsMeeting) stopReason = "the meeting started";
+                else if (Time.time - Brain.TrackingStartedAt >= Brain.TrackingDuration) stopReason = "tracking time ended";
+
+                if (stopReason != null) StopRoute(stopReason);
+            }
+            else if (_routeTargetId.HasValue)
+            {
+                StopRoute("you stopped tracking manually");
+            }
+        }
+
+        private void StopRoute(string reason)
+        {
+            Brain.AddObservation($"Stopped tracking {_routeTargetColour} because: {reason}", Brain.Vector2Position, true);
+            Brain.ClearTrackingMirror(startCooldown: true);
+            _routeTargetId = null;
+            _routeTargetColour = null;
+            _lastRouteRoom = null;
+            _positionSamples.Clear();
+        }
+
+        private static string RoomLabel(Vector2 position)
+        {
+            var waypoint = position.GetClosestNode();
+            if (waypoint == null) return "unknown";
+            if (waypoint.Room == SystemTypes.Hallway)
+                return $"Hallway between {string.Join(", ", waypoint.NeighborRooms)}";
+            return waypoint.Room.ToString();
+        }
+
         protected override LlmCalculatedDecision CalculateTrackPlayerDecision()
         {
             if (Brain.IsDead || Brain.IsTracking || !Utils.IsShip || Utils.IsMeeting) return null;
