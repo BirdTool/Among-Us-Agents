@@ -21,6 +21,12 @@ namespace AMG.Models.LLMAssistence.Crewmate
         private string _routeTargetColour;
         private string _lastRouteRoom;
         private readonly List<(float time, Vector2 position)> _positionSamples = [];
+        private byte? _routeApparentId;
+        private Vector2? _lastShownPosition;
+        private bool _notedLookChange;
+        private bool _notedInvisible;
+        private bool _notedVentJump;
+        private float _invisibleSince = -1f;
 
         public string RoutesText()
         {
@@ -41,7 +47,13 @@ namespace AMG.Models.LLMAssistence.Crewmate
                 if (_routeTargetId != targetId)
                 {
                     _routeTargetId = targetId;
-                    _routeTargetColour = target?.PlayerColour ?? $"player {targetId}";
+                    _routeApparentId = target?.Player != null ? ApparentId(target.Player) : targetId;
+                    _routeTargetColour = AMGPlayers.GetPlayer(_routeApparentId.Value)?.PlayerColour ?? target?.PlayerColour ?? $"player {targetId}";
+                    _lastShownPosition = null;
+                    _notedLookChange = false;
+                    _notedInvisible = false;
+                    _notedVentJump = false;
+                    _invisibleSince = -1f;
                     _lastRouteRoom = null;
                     _positionSamples.Clear();
                     _routes.Add((_routeTargetColour, []));
@@ -55,6 +67,7 @@ namespace AMG.Models.LLMAssistence.Crewmate
                     var shown = _positionSamples.LastOrDefault(sample => sample.time <= shownTime);
                     if (shown.position != default)
                     {
+                        CheckTrackerJumps(shown.position);
                         string room = RoomLabel(shown.position);
                         if (room != _lastRouteRoom)
                         {
@@ -65,6 +78,9 @@ namespace AMG.Models.LLMAssistence.Crewmate
                     }
                     _positionSamples.RemoveAll(sample => sample.time < shownTime - 1f);
                 }
+
+                CheckLookChange(target);
+                CheckInvisible(target);
 
                 string stopReason = null;
                 if (target == null || !target.IsAlive) stopReason = "the tracked player was killed";
@@ -88,6 +104,69 @@ namespace AMG.Models.LLMAssistence.Crewmate
             _routeTargetColour = null;
             _lastRouteRoom = null;
             _positionSamples.Clear();
+        }
+
+        private void CheckTrackerJumps(Vector2 shownPosition)
+        {
+            if (_lastShownPosition.HasValue)
+            {
+                float jump = Vector2.Distance(_lastShownPosition.Value, shownPosition);
+                if (jump > 3f && !_notedVentJump)
+                {
+                    _notedVentJump = true;
+                    Brain.AddObservation(
+                        $"Your tracker shows {_routeTargetColour} moving impossibly fast from {RoomLabel(_lastShownPosition.Value)} to {RoomLabel(shownPosition)}: he used a vent",
+                        shownPosition, true);
+                }
+                else if (jump > 1.2f && jump <= 3f && Brain.TrackingDelay <= 0f)
+                {
+                    Brain.AddObservation(
+                        $"Your tracker shows {_routeTargetColour} snapping forward in {RoomLabel(shownPosition)}: that snap is what a kill looks like on the map",
+                        shownPosition, true);
+                }
+            }
+            _lastShownPosition = shownPosition;
+        }
+
+        private void CheckLookChange(AMGPlayerData target)
+        {
+            if (_notedLookChange || target?.Player == null || !_routeApparentId.HasValue) return;
+            bool visible = (Brain.NearbyPlayersInVision ?? []).Any(p => p != null && p.PlayerId == target.PlayerId);
+            if (!visible) return;
+
+            byte apparentNow = ApparentId(target.Player);
+            if (apparentNow == _routeApparentId.Value) return;
+
+            _notedLookChange = true;
+            string nowColour = AMGPlayers.GetPlayer(apparentNow)?.PlayerColour ?? "someone else";
+            Brain.AddObservation(
+                $"The player you are tracking as {_routeTargetColour} now looks like {nowColour}: a Shapeshifter is involved, but be careful who exactly it is",
+                target.Player.GetTruePosition(), true);
+        }
+
+        private void CheckInvisible(AMGPlayerData target)
+        {
+            if (_notedInvisible || target?.Player == null) return;
+            Vector2 targetPos = target.Player.GetTruePosition();
+            bool near = Vector2.Distance(Brain.Vector2Position, targetPos) < 4f;
+            bool visible = (Brain.NearbyPlayersInVision ?? []).Any(p => p != null && p.PlayerId == target.PlayerId);
+            bool lineOfSight = Utils.CanSeeTheTarget(Brain.Vector2Position, targetPos, 7.5f);
+
+            if (near && lineOfSight && !visible)
+            {
+                if (_invisibleSince < 0f) _invisibleSince = Time.time;
+                if (Time.time - _invisibleSince >= 1f)
+                {
+                    _notedInvisible = true;
+                    Brain.AddObservation(
+                        $"Your tracker shows {_routeTargetColour} right here, but you cannot see him: he is invisible, a Phantom",
+                        targetPos, true);
+                }
+            }
+            else
+            {
+                _invisibleSince = -1f;
+            }
         }
 
         private static string RoomLabel(Vector2 position)
