@@ -83,7 +83,13 @@ namespace AMG.Models.LLMAssistence.Crewmate
                 CheckInvisible(target);
 
                 string stopReason = null;
-                if (target == null || !target.IsAlive) stopReason = "the tracked player was killed";
+                var vanilla = Brain.Agent.Data.Role.Cast<TrackerRole>();
+                if (vanilla != null && !vanilla.isTrackingActive &&
+                    Time.time - Brain.TrackingStartedAt < Brain.TrackingDuration - 0.5f &&
+                    !Utils.Sabotages.IsCommsSabotaged(ShipStatus.Instance) &&
+                    target != null && target.IsAlive && !Utils.IsMeeting)
+                    stopReason = "you stopped tracking manually";
+                else if (target == null || !target.IsAlive) stopReason = "the tracked player was killed";
                 else if (Utils.Sabotages.IsCommsSabotaged(ShipStatus.Instance)) stopReason = "comms were sabotaged";
                 else if (Utils.IsMeeting) stopReason = "the meeting started";
                 else if (Time.time - Brain.TrackingStartedAt >= Brain.TrackingDuration) stopReason = "tracking time ended";
