@@ -43,7 +43,7 @@ namespace AMG.Models.LLMAssistence
         }
 
         private float _nextSightingsTick;
-        private readonly Dictionary<byte, Sighting> _lastSeen = [];             // apparent id -> last sighting
+        protected readonly Dictionary<byte, Sighting> _lastSeen = [];             // apparent id -> last sighting
         private readonly Dictionary<byte, float> _impossibleTravelAt = [];      // apparent id -> when
         private readonly Dictionary<byte, float> _duplicateLoggedAt = [];       // timeline throttle
         private readonly HashSet<byte> _deadWalkingLogged = [];                 // once per look per round
