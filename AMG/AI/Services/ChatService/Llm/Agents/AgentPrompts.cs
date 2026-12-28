@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Text;
 using AMG.Utilities;
@@ -167,17 +168,42 @@ namespace AMG.AI.Services.ChatService.Llm.Agents
             sb.AppendLine("Judge status:");
 
             var judge = ctx.Brain.Agent.Data.Role.Cast<JudgeRole>();
-            if (!judge.HasAnOverruleUse)
-                sb.AppendLine("You have already judged once; you cannot judge again.");
-            else if (judge.HasAlreadyOverruledThisMeeting)
+            if (judge.HasAlreadyOverruledThisMeeting)
             {
                 var player = AMGPlayers.GetPlayer(judge.OverruledPlayerId);
-                sb.AppendLine($"You already judged: {player.PlayerColour} {player.PlayerName}");
+                sb.AppendLine($"You already judged: {(player != null ? $"{player.PlayerColour} ({player.PlayerName})" : $"unknown, ID: {judge.OverruledPlayerId}")}");
             }
+            else if (!judge.HasAnOverruleUse)
+                sb.AppendLine("You have already judged once; you cannot judge again.");
             else if (judge.IsBlockedByTasks())
-                sb.AppendLine($"You must complete {judge.TasksRemaining()} more tasks before you can judge.");
+            {
+                string tasksRemaining()
+                {
+                    try
+                    {
+                        return judge.TasksRemaining().ToString();
+                    }
+                    catch (Exception e)
+                    {
+                        LogManager.LogError($"[JudgePrompt] [TasksRemaining] Error: {e.Message}\n StackTrace:\n{e.StackTrace}");
+                        return "error trying to get tasks remaining";
+                    }
+                }
+                sb.AppendLine($"You must complete {tasksRemaining()} more tasks before you can judge.");
+            }
             else
-                sb.AppendLine("You can judge.");
+            {
+                var id = AMGPlayers.AlivePlayers.Where(p => p.PlayerId != ctx.Brain.AgentId).FirstOrDefault()?.PlayerId;
+                if (!id.HasValue) sb.AppendLine("You can probably judge");
+                else
+                {
+                    var result = ctx.Brain.SafeOverruleNotExecute(id.Value);
+                    if (result != Enums.SafeRpcEnums.SafeOverruleRpcEnums.SUCCESS)
+                        sb.AppendLine($"You cannot judge: {result}");
+                    else
+                        sb.AppendLine("You can judge.");
+                }
+            }
 
             return sb.ToString();
         }
