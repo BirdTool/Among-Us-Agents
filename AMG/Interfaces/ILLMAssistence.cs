@@ -36,7 +36,7 @@ namespace AMG.Interfaces
         // ---- Specific roles ----
         List<(byte playerId, float priority)> TrackPlayers { get; set; } // Tracker
         List<(byte playerId, float priority)> ProtectPlayers { get; set; } // Guardian Angel
-        float VitalsCheckInterval { get; set; } // Scientist, seconds between tablet checks
+        float VitalsCheckPriority { get; set; }
         byte? ShiftTarget { get; set; }
         float ShiftFocus { get; set; }
 

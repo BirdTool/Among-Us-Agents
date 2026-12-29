@@ -9,6 +9,7 @@ using AMG.Models.LLMAssistence;
 using AMG.Sabotage;
 using AMG.Utilities;
 using AMG.Utilities.MapUtils.TasksUtils;
+using UnityEngine;
 
 namespace AMG.AI.Mind.LLMAgentBrain
 {
@@ -39,8 +40,33 @@ namespace AMG.AI.Mind.LLMAgentBrain
 
         private bool _frozenForMeeting;
 
+        private Func<bool> _overrideAction;
+        private float _overrideTimeLimit;
+        private float _overrideStartTime;
+
         void Update()
         {
+            if (_overrideAction != null)
+            {
+                try
+                {
+                    if (Time.time > _overrideTimeLimit)
+                    {
+                        _overrideAction = null;
+                    }
+                    else if (_overrideAction())
+                    {
+                        _overrideAction = null;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    LogManager.LogError($"[LLMAgentBrain] [Update] [OverrideAction]: Error trying to execute override action. Resetting override action: {ex.Message}\nStackTrace:{ex.StackTrace}");
+                    _overrideAction = null;
+                }
+                return;
+            }
+
             if (Data.GlobalVariables.IsStopped) return;
             if (Utils.IsLobby)
             {
@@ -111,6 +137,15 @@ namespace AMG.AI.Mind.LLMAgentBrain
 
             Assistence?.Update();
         }
+
+        public void SetOverrideUpdate(float timeLimitSeconds, Func<bool> action)
+        {
+            _overrideTimeLimit = Time.time + timeLimitSeconds;
+            _overrideStartTime = Time.time;
+            _overrideAction = action;
+        }
+
+        public bool HasOverrideUpdate() => _overrideAction != null;
 
         private void ResetTaskDoing()
         {

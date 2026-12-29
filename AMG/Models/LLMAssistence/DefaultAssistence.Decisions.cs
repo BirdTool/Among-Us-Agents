@@ -32,7 +32,7 @@ namespace AMG.Models.LLMAssistence
         public DefaultDecisionsHelper DecisionsHelper =>
             _decisionsHelper ??= Brain.IsImpostor ? new ImpostorDecisionsHelper() : new CrewmateDecisionsHelper();
 
-        private AgentDecisionType _currentDecisionType = AgentDecisionType.None;
+        protected AgentDecisionType _currentDecisionType = AgentDecisionType.None;
         private float _lastDecisionChangeTime = -999f;
 
         public ArtificialTask CurrentTargetTask { get; private set; }

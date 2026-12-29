@@ -13,7 +13,7 @@ namespace AMG.AI.Control.AgentController
         public Vector2 DesiredVelocity { get; private set; }
         public static bool AgentControlsRealPlayer = false;
 
-        protected void SetVelocity(Vector2 v)
+        public void SetVelocity(Vector2 v)
         {
             DesiredVelocity = v;
             if (Agent.MyPhysics?.body != null)
