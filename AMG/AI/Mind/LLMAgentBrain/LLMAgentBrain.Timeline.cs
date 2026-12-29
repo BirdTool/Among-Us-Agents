@@ -83,7 +83,7 @@ namespace AMG.AI.Mind.LLMAgentBrain
                 {
                     bool seenChanged = !SamePlayerIds(check.PlayersSeenDuringCheck, previousCheck.PlayersSeenDuringCheck);
                     string text = seenChanged && check.PlayersSeenDuringCheck.Count > 0
-                        ? $"Vitals check #{check.Id}: nothing changed | Seen during check (didn't kill): {FormatPlayers(check.PlayersSeenDuringCheck)}"
+                        ? $"Vitals check #{check.Id}: nothing changed ({check.CheckedAt - previousCheck.CheckedAt:F0}s since last check) | Seen nearby: {FormatPlayers(check.PlayersSeenDuringCheck)}"
                         : $"Vitals check #{check.Id}: nothing changed";
 
                     RegisterTimelineEvent(text, Vector2Position, important: false);
@@ -114,16 +114,40 @@ namespace AMG.AI.Mind.LLMAgentBrain
 
                 newDeath = newDead.Count > 0;
                 if (newDead.Count > 0)
-                    parts.Add($"New deaths: {FormatPlayers(newDead)}");
+                {
+                    float window = check.CheckedAt - previousCheck.CheckedAt;
+                    parts.Add($"New deaths ({window:F0}s window since last check): {FormatPlayers(newDead)}");
+                }
                 if (newLeft.Count > 0)
                     parts.Add($"New left: {FormatPlayers(newLeft)}");
                 parts.Add($"Alive: {FormatPlayers(check.AlivePlayers)}");
             }
 
             if (check.PlayersSeenDuringCheck.Count > 0)
-                parts.Add($"Seen during check (didn't kill): {FormatPlayers(check.PlayersSeenDuringCheck)}");
+                parts.Add(FormatSeenDuringCheck(check, previousCheck));
 
             RegisterTimelineEvent($"Vitals check #{check.Id} | {string.Join(" | ", parts)}", Vector2Position, important: newDeath);
+        }
+
+        private const float ShortAlibiWindowSeconds = 6f;
+
+        private static string FormatSeenDuringCheck(ScientistChecks check, ScientistChecks previousCheck)
+        {
+            string players = FormatPlayers(check.PlayersSeenDuringCheck);
+            if (previousCheck == null)
+            {
+                return check.DeadPlayers.Count > 0
+                    ? $"Seen nearby during check (NOT cleared: deaths could have happened anytime since round start): {players}"
+                    : $"Seen nearby during check: {players}";
+            }
+
+            float elapsed = check.CheckedAt - previousCheck.CheckedAt;
+            if (elapsed <= ShortAlibiWindowSeconds)
+            {
+                return $"Seen nearby during check (strong alibi: only {elapsed:F0}s since last check): {players}";
+            }
+
+            return $"Seen nearby during check (NOT cleared: {elapsed:F0}s since last check is enough time to kill and walk over): {players}";
         }
 
         private static bool SamePlayerIds(List<AMGPlayerData> a, List<AMGPlayerData> b)

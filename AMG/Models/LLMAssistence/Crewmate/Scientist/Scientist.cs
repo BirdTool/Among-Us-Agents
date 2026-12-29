@@ -49,7 +49,7 @@ namespace AMG.Models.LLMAssistence.Crewmate
             }
             sb.AppendLine();
 
-            sb.AppendLine("SEEN DURING CHECK (they didn't kill them):");
+            sb.AppendLine("SEEN NEARBY DURING CHECK (only an alibi if the previous check was very recent):");
             foreach (var p in PlayersSeenDuringCheck)
             {
                 sb.AppendLine($"  - P{p.PlayerId}: {p.PlayerName}");
