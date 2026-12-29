@@ -167,6 +167,7 @@ namespace AMG.Models.LLMAssistence
                     ObserveTick();
                 }
                 RoleUpdate();
+                if (Brain.HasOverrideUpdate()) return;
 
                 if (_watcherAction != null && InterruptForKill()) _watcherAction = null;
                 if (_watcherAction == null) ExecuteWatchers();

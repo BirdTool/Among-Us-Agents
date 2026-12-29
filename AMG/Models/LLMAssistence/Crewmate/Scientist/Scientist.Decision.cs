@@ -5,17 +5,19 @@ namespace AMG.Models.LLMAssistence.Crewmate
 {
     public sealed partial class ScientistAssistence
     {
-        private float _lastVitalsCheck; // ShipTime da última abertura/fechamento
-        private float _lastVitalsRollTime = -999f; // Time.time da última rolagem
+        private float _lastVitalsCheck; // ShipTime
+        // private float _lastVitalsRollTime = -999f; // Time.time
 
         private const float MIN_INTERVAL = 3f;
-        private const float TIME_MULTIPLIER = 0.14f;
+        private const float TIME_MULTIPLIER = 0.032f;
         private const float VITALS_CHECK_DURATION = 1f;
 
         private const float FOLLOW_PLAYER_MULTIPLIER = 0.35f;
         private const float AVOID_PLAYER_MULTIPLIER = 0.15f;
 
-        private float CalculateScientistCheckVitalsDecision(ScientistRole role, float shipTime)
+        private const float DECISION_CHECK_RATE = 1f;
+
+        private float CalculateScientistVitalsRate(ScientistRole role, float shipTime)
         {
             if (Brain.IsDead || Brain.IsDoingTask || Brain.CurrentSabotageStep != null)
                 return 0f;
@@ -32,7 +34,7 @@ namespace AMG.Models.LLMAssistence.Crewmate
             float elapsed = shipTime - _lastVitalsCheck;
             if (elapsed <= MIN_INTERVAL) return 0f;
 
-            float baseScore = Math.Clamp((elapsed - MIN_INTERVAL) * TIME_MULTIPLIER * priority, 0f, 1f);
+            float baseRate = Math.Clamp((elapsed - MIN_INTERVAL) * TIME_MULTIPLIER * priority, 0f, 1f);
 
             float contextMultiplier = _currentDecisionType switch
             {
@@ -41,7 +43,7 @@ namespace AMG.Models.LLMAssistence.Crewmate
                 _ => 1f
             };
 
-            return Math.Clamp(baseScore * contextMultiplier, 0f, 1f);
+            return baseRate * contextMultiplier;
         }
     }
 }

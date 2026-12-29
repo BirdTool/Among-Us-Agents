@@ -21,45 +21,16 @@ namespace AMG.Models.LLMAssistence.Crewmate
 
         public override void Update()
         {
-            if (Utils.SecondsSinceShipStart is not float shipTime)
-            {
-                _lastVitalsCheck = 0f;
-                _lastVitalsRollTime = -999f;
-                base.Update();
-                return;
-            }
-
-            if (shipTime < _lastVitalsCheck) _lastVitalsCheck = 0f;
-
-            if (!Brain.IsDead)
+            if (!Brain.IsDead && !Brain.HasOverrideUpdate())
             {
                 var role = GetScientistRole();
-                if (role != null && !Brain.HasOverrideUpdate())
+                if (role != null && IsVitalsOpen(role))
                 {
-                    if (IsVitalsOpen(role))
-                    {
+                    if (Utils.SecondsSinceShipStart is float shipTime)
                         _lastVitalsCheck = shipTime;
-                        StartVitalsHoldOverride(role);
-                        return;
-                    }
 
-                    if (Time.time - _lastVitalsRollTime >= IntervalTime)
-                    {
-                        _lastVitalsRollTime = Time.time;
-                        float trigger = CalculateScientistCheckVitalsDecision(role, shipTime);
-
-                        if (trigger > 0f && (trigger >= 1f || RandomizerExtensions.GetSecureNextSingle() < trigger))
-                        {
-                            OpenVitals(role);
-                            _lastVitalsCheck = shipTime;
-
-                            if (IsVitalsOpen(role))
-                            {
-                                StartVitalsHoldOverride(role);
-                                return;
-                            }
-                        }
-                    }
+                    StartVitalsHoldOverride(role);
+                    return;
                 }
             }
 
