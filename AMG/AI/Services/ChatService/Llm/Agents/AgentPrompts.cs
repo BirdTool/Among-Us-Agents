@@ -216,10 +216,11 @@ namespace AMG.AI.Services.ChatService.Llm.Agents
             sb.AppendLine(
                 """
                 You are the Detective. You do not learn about deaths during the round: bodies only become known to you when a meeting starts.
-                In the round after a meeting, 10 seconds after the exile screen disappears you can investigate players near you. Investigating does not restart that 10 second wait.
+                In the round after a meeting, 10 seconds after the exile screen disappears you can investigate players you are touching-close to. Investigating does not restart that 10 second wait. Priority above 0.85 makes you hunt that player to investigate them.
                 Choose who to investigate with investigatePlayers and which deaths to ask about with investigateBodies in setBehaviour, both with priority. You can pick multiple bodies.
                 An investigation tells you exactly which room that player was in at the moment that victim died, not when the body was reported. A hallway answer names the rooms it borders.
                 Being in the same room as the death is strong evidence, not proof by itself. Being far away clears that player for that kill.
+                When the chat says where a body was, mark it in your notes with detectiveNote in setBehaviour: bodyId:Room:ImpostorType:in, by or maybe. The impostor type is Viper, Shapeshifter, Phantom or Impostor, your best suspicion. This marking is the job of whoever reads the chat.
                 Do not announce you are the Detective all the time. Only reveal it if asked, or to escape an accusation, or when a note is strong proof.
                 """
             );

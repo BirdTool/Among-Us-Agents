@@ -37,6 +37,7 @@ namespace AMG.Interfaces
         List<(byte playerId, float priority)> TrackPlayers { get; set; } // Tracker
         List<(byte playerId, float priority)> InvestigatePlayers { get; set; } // Detective
         List<(byte playerId, float priority)> InvestigateBodies { get; set; } // Detective, playerId of the dead player
+        List<string> DetectiveNotes { get; set; } // Detective, bodyId:Room:ImpostorType:in|by|maybe
         List<(byte playerId, float priority)> ProtectPlayers { get; set; } // Guardian Angel
         float VitalsCheckInterval { get; set; } // Scientist, seconds between tablet checks
         byte? ShiftTarget { get; set; }

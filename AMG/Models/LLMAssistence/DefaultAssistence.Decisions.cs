@@ -19,7 +19,8 @@ namespace AMG.Models.LLMAssistence
         FollowPlayer,
         PatrolRooms,
         Observe,
-        FixSabotage
+        FixSabotage,
+        InvestigatePlayer
     }
 
     public partial class LLMDefaultAssistence
@@ -42,6 +43,9 @@ namespace AMG.Models.LLMAssistence
         public SystemTypes? CurrentPatrolRoom { get; private set; }
 
         private float _patrolRoomSelectedTime = -999f;
+
+        protected virtual LlmCalculatedDecision CalculateInvestigatePlayerDecision() => null;
+        protected virtual void ResetInvestigatePlayerState() { }
 
         private LlmCalculatedDecision TryCalculateDecision(Func<LlmCalculatedDecision> func)
         {
@@ -86,6 +90,10 @@ namespace AMG.Models.LLMAssistence
             if (fixSabotageDecision != null)
                 candidates.Add((AgentDecisionType.FixSabotage, fixSabotageDecision));
 
+            var investigateDecision = TryCalculateDecision(CalculateInvestigatePlayerDecision);
+            if (investigateDecision != null)
+                candidates.Add((AgentDecisionType.InvestigatePlayer, investigateDecision));
+
             if (candidates.Count == 0)
             {
                 if (_currentDecisionType != AgentDecisionType.None)
@@ -113,6 +121,7 @@ namespace AMG.Models.LLMAssistence
                     AgentDecisionType.FollowPlayer => ResetFollowPlayerState,
                     AgentDecisionType.PatrolRooms => ResetPatrolRoomsState,
                     AgentDecisionType.FixSabotage => ResetFixSabotageState,
+                    AgentDecisionType.InvestigatePlayer => ResetInvestigatePlayerState,
                     _ => null
                 };
                 

@@ -158,6 +158,7 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
                 {
                     sb.AppendLine($"- investigatePlayers (weighted player list, current={FormatWeightedPlayerList(a.InvestigatePlayers)}): Priority players to investigate.");
                     sb.AppendLine($"- investigateBodies (weighted player list, current={FormatWeightedPlayerList(a.InvestigateBodies)}): Dead players whose death to investigate about, by their playerId. You can pick multiple bodies.");
+                    sb.AppendLine($"- detectiveNote (bodyId:Room:ImpostorType:in|by|maybe, current=[{string.Join(", ", a.DetectiveNotes)}]): Mark in your notes where a body was, what type of impostor you suspect (Viper, Shapeshifter, Phantom or Impostor) and whether the kill was in, by or maybe near that room. Send it when the chat says where a body was.");
                 }
                 else if (role == RoleTypes.GuardianAngel)
                 {
@@ -172,6 +173,22 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
             sb.AppendLine();
             sb.AppendLine("Example: setBehaviour taskFocus=0.3 riskTolerance=0.2 followPlayers=2:0.9 avoidRooms=Electrical");
             return sb.ToString().TrimEnd();
+        }
+
+        private static bool TryParseDetectiveNote(string value, out string note)
+        {
+            note = null;
+            var parts = value?.Split(':');
+            if (parts == null || parts.Length != 4) return false;
+            if (!byte.TryParse(parts[0], out _)) return false;
+            if (!Enum.TryParse<SystemTypes>(parts[1], true, out var room)) return false;
+            string[] impostorTypes = ["Viper", "Shapeshifter", "Phantom", "Impostor"];
+            string impostorType = impostorTypes.FirstOrDefault(t => string.Equals(t, parts[2], StringComparison.OrdinalIgnoreCase));
+            if (impostorType == null) return false;
+            string relation = parts[3].ToLowerInvariant();
+            if (relation != "in" && relation != "by" && relation != "maybe") return false;
+            note = $"{parts[0]}:{room}:{impostorType}:{relation}";
+            return true;
         }
 
         private bool TryApplySetting(
@@ -371,6 +388,14 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
                     if (!TryParseWeightedPlayerList(value, out var investigateBodies)) return InvalidValue(key, value, out message);
                     a.InvestigateBodies = investigateBodies;
                     message = $"investigateBodies=[{FormatWeightedPlayerList(investigateBodies)}].";
+                    return true;
+
+                case "detectivenote":
+                    if (isImpostor || role != RoleTypes.Detective) return UnknownParameter(key, out message);
+                    if (!TryParseDetectiveNote(value, out var detectiveNote)) return InvalidValue(key, value, out message);
+                    a.DetectiveNotes.RemoveAll(note => note.StartsWith(detectiveNote.Split(':')[0] + ":"));
+                    a.DetectiveNotes.Add(detectiveNote);
+                    message = $"detectiveNote={detectiveNote}.";
                     return true;
 
                 case "protectplayers":

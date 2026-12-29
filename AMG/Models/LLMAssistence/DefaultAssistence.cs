@@ -55,6 +55,7 @@ namespace AMG.Models.LLMAssistence
         public List<(byte playerId, float priority)> InvestigatePlayers { get => _investigatePlayers; set => _investigatePlayers = Stamp(TimedSetting.InvestigatePlayers, value); }
         private List<(byte playerId, float priority)> _investigateBodies = [];
         public List<(byte playerId, float priority)> InvestigateBodies { get => _investigateBodies; set => _investigateBodies = Stamp(TimedSetting.InvestigateBodies, value); }
+        public List<string> DetectiveNotes { get; set; } = [];
         private List<(byte playerId, float priority)> _protectPlayers = [];
         public List<(byte playerId, float priority)> ProtectPlayers { get => _protectPlayers; set => _protectPlayers = Stamp(TimedSetting.ProtectPlayers, value); }
         public float VitalsCheckInterval { get; set; } = 30f;
