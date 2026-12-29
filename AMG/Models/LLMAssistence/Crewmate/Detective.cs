@@ -78,7 +78,6 @@ namespace AMG.Models.LLMAssistence.Crewmate
             if (Time.time < _investigateReadyAt || Time.time < _nextInvestigateAt) return;
 
             var visible = Brain.NearbyPlayersInVision ?? [];
-
             var players = InvestigatePlayers
                 .Where(p => p.priority > 0.01f && p.playerId != Brain.AgentId)
                 .OrderByDescending(p => p.priority);
@@ -92,13 +91,15 @@ namespace AMG.Models.LLMAssistence.Crewmate
 
             foreach (var (playerId, _) in players)
             {
-                var player = AMGPlayers.GetPlayer(playerId);
+                var seen = visible.FirstOrDefault(p => p != null && ApparentId(p) == playerId);
+                if (seen == null) continue;
+                var player = AMGPlayers.GetPlayer(seen.PlayerId);
                 if (player == null || !player.IsAlive || player.Player == null) continue;
-                if (Vector2.Distance(Brain.Vector2Position, player.Player.GetTruePosition()) > InterrogateDistance) continue;
+                if (Vector2.Distance(Brain.Vector2Position, seen.GetTruePosition()) > InterrogateDistance) continue;
 
                 foreach (var body in bodies)
                 {
-                    if (_investigated.Contains((playerId, body.PlayerId))) continue;
+                    if (_investigated.Contains((player.PlayerId, body.PlayerId))) continue;
                     if (!BodyHasSuspectsLeft(body.PlayerId)) continue;
                     Investigate(player, body);
                     _nextInvestigateAt = Time.time + InvestigateIntervalSeconds;
@@ -126,7 +127,7 @@ namespace AMG.Models.LLMAssistence.Crewmate
                     BodyHasSuspectsLeft(b.playerId));
                 if (!pending) continue;
 
-                bool isVisible = visible.Any(p => p != null && p.PlayerId == playerId);
+                bool isVisible = visible.Any(p => p != null && ApparentId(p) == playerId);
                 if (isVisible) _gaveUpHuntIds.Remove(playerId);
                 if (_gaveUpHuntIds.Contains(playerId)) continue;
 
@@ -145,8 +146,9 @@ namespace AMG.Models.LLMAssistence.Crewmate
             if (Vector2.Distance(Brain.Vector2Position, target.Player.GetTruePosition()) <= InterrogateDistance)
                 return true;
 
-            bool isVisible = (Brain.NearbyPlayersInVision ?? [])
-                .Any(p => p != null && p.PlayerId == target.PlayerId);
+            var seenControl = (Brain.NearbyPlayersInVision ?? [])
+                .FirstOrDefault(p => p != null && ApparentId(p) == target.PlayerId);
+            bool isVisible = seenControl != null;
             if (_huntTargetId != target.PlayerId)
             {
                 _huntTargetId = target.PlayerId;
@@ -162,7 +164,7 @@ namespace AMG.Models.LLMAssistence.Crewmate
             if (Time.time >= _nextHuntRepathTime)
             {
                 Vector2 destination = isVisible
-                    ? target.Player.GetTruePosition()
+                    ? seenControl.GetTruePosition()
                     : _lastSeen.TryGetValue(target.PlayerId, out var seen) ? seen.Position : Brain.Vector2Position;
                 var waypoint = destination.GetClosestNode();
                 if (waypoint != null)
@@ -215,8 +217,7 @@ namespace AMG.Models.LLMAssistence.Crewmate
             var entry = player.PlayerRoomHistory
                 .Where(history => history.Time <= deathShipSecond)
                 .OrderByDescending(history => history.Time)
-                .FirstOrDefault()
-                ?? player.PlayerRoomHistory.FirstOrDefault();
+                .FirstOrDefault();
             if (entry == null) return "an unknown place";
 
             if (entry.Room == SystemTypes.Hallway)
