@@ -3,6 +3,7 @@ using System.Linq;
 using AMG.AI.Mind.LLMAgentBrain;
 using AMG.AI.Navigation;
 using AMG.Utilities;
+using AmongUs.GameOptions;
 using UnityEngine;
 
 namespace AMG.Models.LLMAssistence.Crewmate
@@ -98,6 +99,7 @@ namespace AMG.Models.LLMAssistence.Crewmate
                 foreach (var body in bodies)
                 {
                     if (_investigated.Contains((playerId, body.PlayerId))) continue;
+                    if (!BodyHasSuspectsLeft(body.PlayerId)) continue;
                     Investigate(player, body);
                     _nextInvestigateAt = Time.time + InvestigateIntervalSeconds;
                     return;
@@ -120,7 +122,8 @@ namespace AMG.Models.LLMAssistence.Crewmate
                 if (player == null || !player.IsAlive || player.Player == null) continue;
                 bool pending = InvestigateBodies.Any(b => b.priority > 0.01f &&
                     _knownBodies.Any(known => known.PlayerId == b.playerId) &&
-                    !_investigated.Contains((playerId, b.playerId)));
+                    !_investigated.Contains((playerId, b.playerId)) &&
+                    BodyHasSuspectsLeft(b.playerId));
                 if (!pending) continue;
 
                 bool isVisible = visible.Any(p => p != null && p.PlayerId == playerId);
@@ -176,6 +179,19 @@ namespace AMG.Models.LLMAssistence.Crewmate
         {
             _huntTargetId = null;
             _nextHuntRepathTime = 0f;
+        }
+
+        private int SuspectLimit()
+        {
+            float limit = GameOptionsManager.Instance?.currentNormalGameOptions?.GetFloat(FloatOptionNames.DetectiveSuspectLimit) ?? 0f;
+            return (int)limit;
+        }
+
+        private bool BodyHasSuspectsLeft(byte bodyId)
+        {
+            int limit = SuspectLimit();
+            if (limit <= 0) return true;
+            return _investigated.Count(entry => entry.bodyId == bodyId) < limit;
         }
 
         private void Investigate(AMGPlayerData player, RoundDeadBody body)
