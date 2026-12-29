@@ -40,10 +40,12 @@ namespace AMG.Models.LLMAssistence.Crewmate
             if (RandomizerExtensions.GetSecureNextSingle() < chance)
             {
                 OpenVitals(role);
-                _lastVitalsCheck = shipTime;
 
                 if (IsVitalsOpen(role))
+                {
+                    _lastVitalsCheck = shipTime;
                     StartVitalsHoldOverride(role);
+                }
             }
         }
     }

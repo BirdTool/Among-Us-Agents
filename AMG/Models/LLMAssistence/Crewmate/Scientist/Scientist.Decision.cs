@@ -19,10 +19,10 @@ namespace AMG.Models.LLMAssistence.Crewmate
 
         private float CalculateScientistVitalsRate(ScientistRole role, float shipTime)
         {
-            if (Brain.IsDead || Brain.IsDoingTask || Brain.CurrentSabotageStep != null)
+            if (Brain.IsDead || Brain.IsDoingTask || Minigame.Instance != null || Brain.CurrentSabotageStep != null)
                 return 0f;
 
-            if (_currentDecisionType is AgentDecisionType.DoTask or AgentDecisionType.FixSabotage)
+            if (_currentDecisionType == AgentDecisionType.FixSabotage)
                 return 0f;
 
             if (role == null || IsVitalsOpen(role) || !CanOpenVitals(role))
