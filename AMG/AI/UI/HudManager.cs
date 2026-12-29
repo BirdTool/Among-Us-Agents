@@ -42,6 +42,9 @@ namespace AMG.AI.UI
                     var result = Control.AgentManager.GenerateRandomLLMAgent(AmongUs.GameOptions.RoleTypes.Scientist);
                     ChatMode.Current = Enums.ChatServiceEnums.ChatModeEnum.Llm;
 
+                    var playerToTrack = result.brain.NearbyPlayersInVision.FirstOrDefault() ?? Utils.Players.AllAlivePlayerNotMe.FirstOrDefault();
+                    result.brain.Assistence.TrackPlayers.Add((playerToTrack.PlayerId, 0.8f));
+
                     // Control.AgentManager.CreateTrackerAgent();
                 }));
             }
