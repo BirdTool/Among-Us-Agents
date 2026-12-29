@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace AMG.Models.LLMAssistence.Crewmate
+namespace AMG.Data
 {
     public class InfluencerImage(string name, string description, string[] colours, string[] meanings)
     {
@@ -113,7 +113,7 @@ namespace AMG.Models.LLMAssistence.Crewmate
         private static string Normalize(string value)
         {
             if (string.IsNullOrWhiteSpace(value)) return "";
-            string normalized = new string(value.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+            string normalized = new string([.. value.Where(char.IsLetterOrDigit)]).ToLowerInvariant();
             if (normalized.StartsWith("message")) normalized = normalized["message".Length..];
             return normalized;
         }
