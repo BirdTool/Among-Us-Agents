@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using AMG.AI.Mind;
@@ -18,19 +19,94 @@ namespace AMG.AI.Control
         public static bool RecycleDummies = true;
         public static bool WillBeImpostor = false;
 
-        private static readonly List<string> FirstNames =
+        private static readonly List<string> SoloNames =
+[
+    "Nyx", "Vex", "Zyph", "Kael", "Riven", "Orbis", "Flux", "Cipher",
+    "Echo", "Glitch", "Pulse", "Hex", "Vector", "Pixel", "Proxy",
+
+    "Quark", "Nebula", "Orbit", "Comet", "Zenith", "Apex", "Quasar", "Astral",
+    "Vortex", "Frost", "Ember", "Storm", "Drift", "Blaze", "Spark",
+
+    "Noob", "Clutch", "Buff", "Nerf", "Ping", "Respawn", "Spawn", "Loot",
+    "Crit", "AFK", "Combo", "Camper", "Carry", "Smurf", "Turbo",
+
+    "Raven", "Viper", "Lynx", "Cobra", "Falcon", "Puma", "Hawk", "Wolf",
+    "Fox", "Panda", "Otter", "Squid", "Crow", "Moth", "Toad",
+
+    "Waffle", "Noodle", "Toast", "Biscuit", "Taco", "Pickle", "Nacho", "Donut",
+    "Mochi", "Bean", "Spud", "Pretzel", "Crouton", "Muffin", "Pebble",
+
+    "Rogue", "Ghost", "Phantom", "Wraith", "Nomad", "Jester", "Bandit", "Knight",
+    "Shaman", "Reaper", "Sniper", "Raptor", "Titan", "Golem", "Mirage"
+];
+
+        private static readonly List<string> Prefixes =
         [
-            "James", "John", "Robert", "Michael", "William", "David", "Richard", "Joseph",
-            "Charles", "Thomas", "Mary", "Patricia", "Jennifer", "Linda", "Elizabeth",
-            "Barbara", "Susan", "Jessica", "Sarah", "Karen", "Crewmate", "Impostor",
-            "Cristiano", "Luna", "Luar", "Lua", "Léo", "Leonardo", "Cassilhas"
+            "Dark", "Night", "Void", "Shadow", "Dusk", "Grim", "Haze", "Ash",
+    "Noir", "Lunar", "Solar", "Star", "Astro", "Mist",
+
+    "Swift", "Rapid", "Hyper", "Ultra", "Mega", "Turbo", "Iron", "Steel",
+    "Sharp", "Fierce", "Wild", "Prime", "Alpha", "Omega",
+
+    "Frost", "Ice", "Fire", "Volt", "Neon", "Cyan", "Red", "Blue",
+    "Gold", "Jade", "Mint", "Sky", "Rust", "Moss",
+
+    "Zero", "Lag", "Low", "High", "Lazy", "Sleepy", "Tiny", "Big",
+    "Lost", "Calm", "Mad", "Odd", "Sly", "Shy",
+
+    "Cyber", "Byte", "Bit", "Proto", "Retro", "Meta", "Mono", "Nano",
+    "Raw", "Pure", "Soft", "Cold", "Warm", "Mute"
         ];
 
-        private static readonly List<string> Surnames =
+        private static readonly List<string> Suffixes =
         [
-            "Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller", "Davis",
-            "Rodriguez", "Martinez", "Carsion", "Doe", "Silva", "Santos", "Oliveira", "Toretto",
-            "Santos", "Máfia", "Giuseppe", "Morteiro", "Besta", "Gigante", "Giant", "Sol"
+            "Wolf", "Fox", "Hawk", "Crow", "Bear", "Lynx", "Cat", "Owl",
+    "Shark", "Tiger", "Duck", "Frog", "Crab", "Moth",
+
+    "Grid", "Core", "Node", "Bot", "Ping", "Tick", "Frag", "Crit",
+    "Aim", "Dash", "Drop", "Loop", "Mode", "Code",
+
+    "Blade", "Claw", "Fang", "Wing", "Bolt", "Fist", "Mage", "Sage",
+    "Monk", "Chef", "Bard", "Pilot", "Scout", "Guard",
+
+    "Spark", "Flare", "Drift", "Wave", "Storm", "Dust", "Leaf", "Stone",
+    "Peak", "Vale", "Beam", "Glow", "Orb", "Ray",
+
+    "Bean", "Toast", "Taco", "Chip", "Jam", "Soup", "Bun", "Pie",
+    "Cake", "Crumb", "Plum", "Pear", "Bite", "Snack"
+        ];
+
+        // Pools em PT-BR separados para evitar misturas estranhas entre idiomas
+        private static readonly List<string> SoloNamesPT =
+        [
+            "Luar", "Lua", "Sol", "Sombra", "Brisa", "Neblina", "Centelha", "Faísca",
+    "Cometa", "Fumaça", "Morteiro", "Besta", "Gigante", "Torrada", "Biscoito",
+    "Pipoca", "Batata", "Pastel", "Coxinha", "Paçoca", "Pudim", "Churro",
+    "Corvo", "Lobo", "Raposa", "Gato", "Coruja", "Tubarão", "Pato", "Calango"
+        ];
+
+        private static readonly List<string> NounsPT =
+        [
+            "Lobo", "Corvo", "Gato", "Pato", "Sapo", "Tatu", "Urso",
+    "Tigre", "Galo", "Bode", "Peixe", "Polvo", "Lagarto", "Calango",
+    "Pombo", "Tucano", "Morteiro", "Escudo", "Machado", "Taco", "Bolo",
+    "Pão", "Biscoito", "Pastel", "Pudim", "Suco", "Café", "Chá",
+    "Queijo", "Milho", "Cacto", "Vento", "Raio", "Gelo", "Cometa"
+        ];
+
+        private static readonly List<string> ModifiersPT =
+        [
+            "Frio", "Brabo", "Calmo", "Lento", "Rápido", "Mudo", "Solto",
+    "Oculto", "Cinza", "Azul", "Verde", "Roxo", "Preto", "Dourado",
+    "Prata", "Afiado", "Leve", "Pesado", "Tímido", "Esperto", "Cansado",
+    "Sortudo", "Perdido", "Firme", "Bruto", "Seco", "Torto", "Manco",
+    "Veloz", "Doce", "Salgado", "Quente", "Fresco", "Forte", "Místico"
+        ];
+
+        private static readonly List<string> NumericSuffixes =
+        [
+            "0", "3", "4", "7", "9", "10", "12", "13", "21", "23",
+    "24", "42", "64", "77", "88", "99", "01", "04", "07", "09"
         ];
 
         public static void AddAgent(PlayerControl agent, AgentData data)
@@ -54,13 +130,13 @@ namespace AMG.AI.Control
             return CreateAgentInternalOld(randomName, true);
         }
 
-        public static (PlayerControl player, LLMAgentBrain brain) GenerateRandomLLMAgent()
+        public static (PlayerControl player, LLMAgentBrain brain) GenerateRandomLLMAgent(AmongUs.GameOptions.RoleTypes role = AmongUs.GameOptions.RoleTypes.Crewmate)
         {
             string randomName = GenerateUniqueRandomName();
-            return CreateLLMAgentBrainInternal(randomName, true);
+            return CreateLLMAgentBrainInternal(randomName, true, role);
         }
 
-        private static PlayerControl CreateAgentInternalComponent(string name, bool randomizeCosmetics)
+        private static PlayerControl CreateAgentInternalComponent(string name, bool randomizeCosmetics, AmongUs.GameOptions.RoleTypes role = AmongUs.GameOptions.RoleTypes.Crewmate)
         {
             if (AmongUsClient.Instance == null || AmongUsClient.Instance.PlayerPrefab == null) return null;
 
@@ -82,7 +158,7 @@ namespace AMG.AI.Control
             bool isRecycled = agentComponent != null;
             if (!isRecycled)
             {
-                agentComponent = Object.Instantiate(AmongUsClient.Instance.PlayerPrefab);
+                agentComponent = UnityEngine.Object.Instantiate(AmongUsClient.Instance.PlayerPrefab);
                 agentComponent.PlayerId = (byte)(100 + Agents.Count);
                 agentComponent.NetId = (uint)(100 + Agents.Count);
 
@@ -131,7 +207,7 @@ namespace AMG.AI.Control
             if (WillBeImpostor)
                 agentComponent.RpcSetRole(RoleTypes.Impostor);
             else
-                agentComponent.RpcSetRole(RoleTypes.Crewmate);
+                agentComponent.RpcSetRole(role);
 
             AMGPlayers.Register(agentComponent);
 
@@ -168,9 +244,9 @@ namespace AMG.AI.Control
             return (agentComponent, brain);
         }
 
-        private static (PlayerControl player, LLMAgentBrain brain) CreateLLMAgentBrainInternal(string name, bool randomizeCosmetics)
+        private static (PlayerControl player, LLMAgentBrain brain) CreateLLMAgentBrainInternal(string name, bool randomizeCosmetics, AmongUs.GameOptions.RoleTypes role = AmongUs.GameOptions.RoleTypes.Crewmate)
         {
-            PlayerControl agentComponent = CreateAgentInternalComponent(name, randomizeCosmetics);
+            PlayerControl agentComponent = CreateAgentInternalComponent(name, randomizeCosmetics, role);
 
             AgentData agentData = new() { Name = name };
             AddAgent(agentComponent, agentData);
@@ -191,7 +267,7 @@ namespace AMG.AI.Control
             {
                 if (agent.Control != null && agent.Control.gameObject != null)
                 {
-                    Object.Destroy(agent.Control.gameObject);
+                    UnityEngine.Object.Destroy(agent.Control.gameObject);
                 }
             }
 
@@ -199,18 +275,68 @@ namespace AMG.AI.Control
             LogManager.Log("[AI Agents] All agents have been deleted.");
         }
 
+        private static string Pick(List<string> list) => list[Utils.GetRandomInt(0, list.Count - 1)];
+
+        private static bool IsNameTaken(string name) =>
+            Agents.Any(a => a.Data != null && string.Equals(a.Data.Name, name, StringComparison.OrdinalIgnoreCase));
+
+        private static string JoinParts(string first, string second)
+        {
+            int style = Utils.GetRandomInt(0, 19);
+            if (style < 10) return $"{first}{second}";
+            if (style < 17) return $"{first} {second}";
+            return $"{first}_{second}";
+        }
+
+        private static string BuildRandomName()
+        {
+            int pattern = Utils.GetRandomInt(0, 9);
+            string name;
+
+            if (pattern <= 1)
+            {
+                name = Pick(SoloNames);
+            }
+            else if (pattern <= 5)
+            {
+                name = JoinParts(Pick(Prefixes), Pick(Suffixes));
+            }
+            else if (pattern == 6)
+            {
+                name = Pick(SoloNamesPT);
+            }
+            else
+            {
+                name = JoinParts(Pick(NounsPT), Pick(ModifiersPT));
+            }
+
+            if (Utils.GetRandomInt(0, 4) == 0)
+                name = name.ToLowerInvariant();
+
+            if (name.Length <= 8 && Utils.GetRandomInt(0, 3) == 0)
+                name += Pick(NumericSuffixes);
+
+            return name;
+        }
+
         public static string GenerateUniqueRandomName()
         {
-            string firstName = FirstNames[Utils.GetRandomInt(0, FirstNames.Count - 1)];
-            string surname = Surnames[Utils.GetRandomInt(0, Surnames.Count - 1)];
-            string baseName = $"{firstName} {surname}";
+            string baseName = BuildRandomName();
+
+            for (int attempt = 0; attempt < 15; attempt++)
+            {
+                if (!IsNameTaken(baseName))
+                    return baseName;
+
+                baseName = BuildRandomName();
+            }
 
             string finalName = baseName;
             int repetitionCount = 1;
 
-            while (Agents.Any(a => a.Data != null && a.Data.Name == finalName))
+            while (IsNameTaken(finalName))
             {
-                finalName = $"{baseName} {repetitionCount}";
+                finalName = $"{baseName}{repetitionCount}";
                 repetitionCount++;
             }
 
@@ -314,7 +440,7 @@ namespace AMG.AI.Control
             bool isRecycled = agentComponent != null;
             if (!isRecycled)
             {
-                agentComponent = Object.Instantiate(AmongUsClient.Instance.PlayerPrefab);
+                agentComponent = UnityEngine.Object.Instantiate(AmongUsClient.Instance.PlayerPrefab);
                 agentComponent.PlayerId = (byte)(100 + Agents.Count);
                 agentComponent.NetId = (uint)(100 + Agents.Count);
 
