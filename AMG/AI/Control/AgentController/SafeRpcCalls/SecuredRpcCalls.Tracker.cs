@@ -41,9 +41,13 @@ namespace AMG.AI.Control.AgentController
             var tracker = TrackerRoleOrNull;
             if (tracker == null) return SafeTrackRpcEnums.ERROR_AgentNotTracker;
 
-            var closest = tracker.FindClosestTarget();
-            if (closest == null) return SafeTrackRpcEnums.ERROR_TargetTooFar;
-            if (closest.PlayerId != targetId) return SafeTrackRpcEnums.ERROR_TargetNotClosest;
+            float distance = Vector2.Distance(Agent.GetTruePosition(), target.GetTruePosition());
+            if (distance > 1.5f)
+            {
+                var closest = tracker.FindClosestTarget();
+                if (closest == null) return SafeTrackRpcEnums.ERROR_TargetTooFar;
+                if (closest.PlayerId != targetId) return SafeTrackRpcEnums.ERROR_TargetNotClosest;
+            }
 
             return SafeTrackRpcEnums.SUCCESS;
         }
@@ -55,6 +59,8 @@ namespace AMG.AI.Control.AgentController
 
             try
             {
+                var target = Utils.Players.GetPlayerByPlayerId(targetId);
+                if (target != null) TrackerRoleOrNull.SetPlayerTarget(target);
                 TrackerRoleOrNull.UseAbility();
             }
             catch (Exception ex)

@@ -13,6 +13,7 @@ namespace AMG.Models.LLMAssistence.Crewmate
         private byte? _huntTargetId;
         private float _huntStartedAt;
         private float _nextHuntRepathTime;
+        private float _nextTrackLogTime;
         private Waypoint _lastSeenHuntWaypoint;
         private readonly HashSet<byte> _gaveUpHuntIds = [];
 
@@ -278,9 +279,16 @@ namespace AMG.Models.LLMAssistence.Crewmate
             if (result == SafeTrackRpcEnums.ERROR_TargetNotClosest ||
                 result == SafeTrackRpcEnums.ERROR_TargetTooFar)
             {
+                if (Time.time >= _nextTrackLogTime)
+                {
+                    _nextTrackLogTime = Time.time + 2f;
+                    LogManager.LogInfo($"[Tracker] SafeTrack {result} for {target.PlayerColour}, distance {Vector2.Distance(Brain.Vector2Position, target.Player.GetTruePosition()):F2}, moving closer");
+                }
                 MoveTowards(target.Player.GetTruePosition());
                 return false;
             }
+
+            LogManager.LogWarning($"[Tracker] SafeTrack failed: {result} for {target.PlayerColour}");
 
             return true;
         }
@@ -331,7 +339,11 @@ namespace AMG.Models.LLMAssistence.Crewmate
             var waypoint = position.GetClosestNode();
             if (waypoint == null) return;
             var path = Pathfinder.FindPath(Brain.WaypointPosition, waypoint, out float _);
-            if (path != null && path.Any()) Brain.CommandGoToPath(path);
+            if (path != null && path.Any())
+            {
+                path.Add(new AMG.AI.Navigation.Waypoint { Position = position, Room = waypoint.Room });
+                Brain.CommandGoToPath(path);
+            }
             _nextHuntRepathTime = Time.time + 0.7f;
         }
 
