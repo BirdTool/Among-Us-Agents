@@ -100,7 +100,7 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
             sb.AppendLine("- room list: comma-separated room names without spaces (e.g. Electrical,UpperEngine,o2), or 'none'.");
             sb.AppendLine("- weighted room list: 'Room:priority' (priority 0.0-1.0), or 'none'. e.g. taskRoomPriority=Admin:0.9,Storage:0.4");
             sb.AppendLine();
-            sb.AppendLine($"Lists and targets expire as meetings go by: followPlayers, observePlayers, patrolRooms, observeVisualTasks, killTargets and shiftTarget last until the next meeting; avoidPlayers, avoidRooms, taskRoomPriority, trackPlayers and protectPlayers last {LLMDefaultAssistence.LongLifetimeMeetings} meetings. Send them again to renew. Numbers, suspectPlayers, trustPlayers and ventUsage stay until you change them.");
+            sb.AppendLine($"Lists and targets expire as meetings go by: followPlayers, observePlayers, patrolRooms, observeVisualTasks, killTargets and shiftTarget last until the next meeting; avoidPlayers, avoidRooms, taskRoomPriority, trackPlayers, protectPlayers, investigatePlayers and investigateBodies last {LLMDefaultAssistence.LongLifetimeMeetings} meetings. Send them again to renew. Numbers, suspectPlayers, trustPlayers and ventUsage stay until you change them.");
             sb.AppendLine();
             sb.AppendLine("Available parameters:");
 
@@ -153,6 +153,11 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
                 else if (role == RoleTypes.Tracker)
                 {
                     sb.AppendLine($"- trackPlayers (weighted player list, current={FormatWeightedPlayerList(a.TrackPlayers)}): Priority players to track.");
+                }
+                else if (role == RoleTypes.Detective)
+                {
+                    sb.AppendLine($"- investigatePlayers (weighted player list, current={FormatWeightedPlayerList(a.InvestigatePlayers)}): Priority players to investigate.");
+                    sb.AppendLine($"- investigateBodies (weighted player list, current={FormatWeightedPlayerList(a.InvestigateBodies)}): Dead players whose death to investigate about, by their playerId. You can pick multiple bodies.");
                 }
                 else if (role == RoleTypes.GuardianAngel)
                 {
@@ -352,6 +357,20 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
                     if (!TryParseWeightedPlayerList(value, out var trackPlayers)) return InvalidValue(key, value, out message);
                     a.TrackPlayers = trackPlayers;
                     message = $"trackPlayers=[{FormatWeightedPlayerList(trackPlayers)}].";
+                    return true;
+
+                case "investigateplayers":
+                    if (isImpostor || role != RoleTypes.Detective) return UnknownParameter(key, out message);
+                    if (!TryParseWeightedPlayerList(value, out var investigatePlayers)) return InvalidValue(key, value, out message);
+                    a.InvestigatePlayers = investigatePlayers;
+                    message = $"investigatePlayers=[{FormatWeightedPlayerList(investigatePlayers)}].";
+                    return true;
+
+                case "investigatebodies":
+                    if (isImpostor || role != RoleTypes.Detective) return UnknownParameter(key, out message);
+                    if (!TryParseWeightedPlayerList(value, out var investigateBodies)) return InvalidValue(key, value, out message);
+                    a.InvestigateBodies = investigateBodies;
+                    message = $"investigateBodies=[{FormatWeightedPlayerList(investigateBodies)}].";
                     return true;
 
                 case "protectplayers":

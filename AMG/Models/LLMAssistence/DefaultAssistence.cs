@@ -51,6 +51,10 @@ namespace AMG.Models.LLMAssistence
         // ---- Specific roles ----
         private List<(byte playerId, float priority)> _trackPlayers = [];
         public List<(byte playerId, float priority)> TrackPlayers { get => _trackPlayers; set => _trackPlayers = Stamp(TimedSetting.TrackPlayers, value); }
+        private List<(byte playerId, float priority)> _investigatePlayers = [];
+        public List<(byte playerId, float priority)> InvestigatePlayers { get => _investigatePlayers; set => _investigatePlayers = Stamp(TimedSetting.InvestigatePlayers, value); }
+        private List<(byte playerId, float priority)> _investigateBodies = [];
+        public List<(byte playerId, float priority)> InvestigateBodies { get => _investigateBodies; set => _investigateBodies = Stamp(TimedSetting.InvestigateBodies, value); }
         private List<(byte playerId, float priority)> _protectPlayers = [];
         public List<(byte playerId, float priority)> ProtectPlayers { get => _protectPlayers; set => _protectPlayers = Stamp(TimedSetting.ProtectPlayers, value); }
         public float VitalsCheckInterval { get; set; } = 30f;
@@ -64,7 +68,7 @@ namespace AMG.Models.LLMAssistence
         private enum TimedSetting
         {
             AvoidPlayers, FollowPlayers, ObservePlayers, AvoidRooms, PatrolRooms,
-            TaskRoomPriority, KillTargets, TrackPlayers, ProtectPlayers, ShiftTarget, ObserveVisualTasks
+            TaskRoomPriority, KillTargets, TrackPlayers, ProtectPlayers, ShiftTarget, ObserveVisualTasks, InvestigatePlayers, InvestigateBodies
         }
 
         private static readonly Dictionary<TimedSetting, int> LifetimeInMeetings = new()
@@ -81,6 +85,8 @@ namespace AMG.Models.LLMAssistence
             [TimedSetting.TaskRoomPriority] = LongLifetimeMeetings,
             [TimedSetting.TrackPlayers] = LongLifetimeMeetings,
             [TimedSetting.ProtectPlayers] = LongLifetimeMeetings,
+            [TimedSetting.InvestigatePlayers] = LongLifetimeMeetings,
+            [TimedSetting.InvestigateBodies] = LongLifetimeMeetings,
         };
 
         // Round number in which each setting was last set (a new round starts at every meeting).
@@ -130,6 +136,8 @@ namespace AMG.Models.LLMAssistence
                 case TimedSetting.KillTargets: _killTargets = []; break;
                 case TimedSetting.TrackPlayers: _trackPlayers = []; break;
                 case TimedSetting.ProtectPlayers: _protectPlayers = []; break;
+                case TimedSetting.InvestigatePlayers: _investigatePlayers = []; break;
+                case TimedSetting.InvestigateBodies: _investigateBodies = []; break;
                 case TimedSetting.ShiftTarget: _shiftTarget = null; break;
                 case TimedSetting.ObserveVisualTasks: _observeVisualTasks = []; break;
             }
@@ -248,6 +256,8 @@ namespace AMG.Models.LLMAssistence
             ClampPriorities(KillTargets);
             ClampPriorities(TrackPlayers);
             ClampPriorities(ProtectPlayers);
+            ClampPriorities(InvestigatePlayers);
+            ClampPriorities(InvestigateBodies);
             ClampPriorities(TaskRoomPriority);
 
             // A player cannot be avoided and followed at the same time: avoiding wins.
