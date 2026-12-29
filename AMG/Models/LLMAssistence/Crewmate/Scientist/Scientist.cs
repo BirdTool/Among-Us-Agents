@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using AMG.AI.Mind.LLMAgentBrain;
 using AMG.Utilities;
 using UnityEngine;
@@ -19,11 +20,55 @@ namespace AMG.Models.LLMAssistence.Crewmate
         public List<AMGPlayerData> DeadPlayers { get; } = deadPlayers;
         public List<AMGPlayerData> LeftPlayers { get; } = leftPlayers; // Left the game or died before this round
         public List<AMGPlayerData> PlayersSeenDuringCheck { get; } = playersSeenDuringCheck;
+
+        public string ToPrompt()
+        {
+            StringBuilder sb = new();
+            sb.AppendLine($"CHECK #{Id}");
+            sb.AppendLine($"TIME: {CheckedAt:F2}");
+            sb.AppendLine();
+
+            sb.AppendLine("ALIVE (alive during check):");
+            foreach (var p in AlivePlayers)
+            {
+                sb.AppendLine($"  - P{p.PlayerId}: {p.PlayerName}");
+            }
+            sb.AppendLine();
+
+            sb.AppendLine("DEAD (died this round):");
+            foreach (var p in DeadPlayers)
+            {
+                sb.AppendLine($"  - P{p.PlayerId}: {p.PlayerName}");
+            }
+            sb.AppendLine();
+
+            sb.AppendLine("LEFT (died before this round or left the game):");
+            foreach (var p in LeftPlayers)
+            {
+                sb.AppendLine($"  - P{p.PlayerId}: {p.PlayerName}");
+            }
+            sb.AppendLine();
+
+            sb.AppendLine("SEEN DURING CHECK (they didn't kill them):");
+            foreach (var p in PlayersSeenDuringCheck)
+            {
+                sb.AppendLine($"  - P{p.PlayerId}: {p.PlayerName}");
+            }
+            sb.AppendLine();
+
+            return sb.ToString();
+        }
     }
 
     public sealed partial class ScientistAssistence(LLMAgentBrain brain) : LLMDefaultAssistence(brain)
     {
         public readonly List<ScientistChecks> LastChecks = [];
+
+        public override void OnMeetingStarted()
+        {
+            base.OnMeetingStarted();
+            LastChecks.Clear();
+        }
 
         public override void Update()
         {
@@ -68,7 +113,10 @@ namespace AMG.Models.LLMAssistence.Crewmate
 
                 if (Time.time >= closeIn)
                 {
-                    LastChecks.Add(CreateCheck(seenDuringCheckIds));
+                    var previousCheck = LastChecks.Count > 0 ? LastChecks[^1] : null;
+                    var check = CreateCheck(seenDuringCheckIds);
+                    LastChecks.Add(check);
+                    Brain.AddVitalsCheck(check, previousCheck);
                     CloseVitals(role);
                     if (Utils.SecondsSinceShipStart is float checkedAt)
                         _lastVitalsCheck = checkedAt;

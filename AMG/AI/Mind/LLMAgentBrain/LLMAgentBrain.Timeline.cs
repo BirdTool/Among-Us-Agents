@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AMG.Models.LLMAgentBrainModels;
+using AMG.Models.LLMAssistence.Crewmate;
 using AMG.Models.Signals;
 using AMG.Utilities;
 using UnityEngine;
@@ -65,6 +66,75 @@ namespace AMG.AI.Mind.LLMAgentBrain
         }
 
         public void AddObservation(string text, Vector2 position, bool important = false) => RegisterTimelineEvent(text, position, important);
+
+        public void AddVitalsCheck(ScientistChecks check, ScientistChecks previousCheck = null)
+        {
+            if (check == null) throw new ArgumentNullException(nameof(check));
+
+            bool isFirstCheck = previousCheck == null;
+            if (!isFirstCheck)
+            {
+                bool statusUnchanged =
+                    SamePlayerIds(check.AlivePlayers, previousCheck.AlivePlayers) &&
+                    SamePlayerIds(check.DeadPlayers, previousCheck.DeadPlayers) &&
+                    SamePlayerIds(check.LeftPlayers, previousCheck.LeftPlayers);
+
+                if (statusUnchanged)
+                {
+                    bool seenChanged = !SamePlayerIds(check.PlayersSeenDuringCheck, previousCheck.PlayersSeenDuringCheck);
+                    string text = seenChanged && check.PlayersSeenDuringCheck.Count > 0
+                        ? $"Vitals check #{check.Id}: nothing changed | Seen during check (didn't kill): {FormatPlayers(check.PlayersSeenDuringCheck)}"
+                        : $"Vitals check #{check.Id}: nothing changed";
+
+                    RegisterTimelineEvent(text, Vector2Position, important: false);
+                    return;
+                }
+            }
+
+            List<string> parts = [];
+            bool newDeath = false;
+
+            if (isFirstCheck)
+            {
+                newDeath = check.DeadPlayers.Count > 0;
+                parts.Add(check.DeadPlayers.Count > 0
+                    ? $"Dead this round: {FormatPlayers(check.DeadPlayers)}"
+                    : "Dead this round: none");
+                parts.Add($"Alive: {FormatPlayers(check.AlivePlayers)}");
+                if (check.LeftPlayers.Count > 0)
+                    parts.Add($"Left/prior dead: {FormatPlayers(check.LeftPlayers)}");
+            }
+            else
+            {
+                var prevDeadIds = previousCheck.DeadPlayers.Select(p => p.PlayerId).ToHashSet();
+                var prevLeftIds = previousCheck.LeftPlayers.Select(p => p.PlayerId).ToHashSet();
+
+                var newDead = check.DeadPlayers.Where(p => !prevDeadIds.Contains(p.PlayerId)).ToList();
+                var newLeft = check.LeftPlayers.Where(p => !prevLeftIds.Contains(p.PlayerId)).ToList();
+
+                newDeath = newDead.Count > 0;
+                if (newDead.Count > 0)
+                    parts.Add($"New deaths: {FormatPlayers(newDead)}");
+                if (newLeft.Count > 0)
+                    parts.Add($"New left: {FormatPlayers(newLeft)}");
+                parts.Add($"Alive: {FormatPlayers(check.AlivePlayers)}");
+            }
+
+            if (check.PlayersSeenDuringCheck.Count > 0)
+                parts.Add($"Seen during check (didn't kill): {FormatPlayers(check.PlayersSeenDuringCheck)}");
+
+            RegisterTimelineEvent($"Vitals check #{check.Id} | {string.Join(" | ", parts)}", Vector2Position, important: newDeath);
+        }
+
+        private static bool SamePlayerIds(List<AMGPlayerData> a, List<AMGPlayerData> b)
+        {
+            if (a.Count != b.Count) return false;
+            var aIds = a.Select(p => p.PlayerId).ToHashSet();
+            return b.All(p => aIds.Contains(p.PlayerId));
+        }
+
+        private static string FormatPlayers(IEnumerable<AMGPlayerData> players)
+            => string.Join(", ", players.Select(p => $"P{p.PlayerId}: {p.PlayerName}"));
 
         // Where the agent really was the last time the game was being played (not teleported by a meeting).
         private Vector2? _lastGameplayPosition;
