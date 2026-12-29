@@ -208,7 +208,7 @@ namespace AMG.Utilities
 
         public void AddRoomHistory()
         {
-            PlayerRoomHistory.Add(new PlayerRoomTracker(Player.GetTruePosition().GetClosestNode().Room, Utils.Round.CurrentRound.Number));
+            PlayerRoomHistory.Add(new PlayerRoomTracker(Player.GetTruePosition().GetClosestNode().Room, Utils.Round.CurrentRound.Number) { Position = Player.GetTruePosition() });
         }
     }
 
@@ -216,6 +216,7 @@ namespace AMG.Utilities
     {
         public SystemTypes Room = room;
         public int Round = round;
+        public Vector2 Position;
         public float Time = (float)Utils.SecondsSinceShipStart;
     }
 }
