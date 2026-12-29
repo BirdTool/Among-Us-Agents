@@ -304,6 +304,8 @@ namespace AMG.Models.LLM
             Add(GetRoleInfo(ctx.Service));
             if (ctx.Brain.CurrentRole == AmongUs.GameOptions.RoleTypes.Judge)
                 Add(AgentPrompts.GetJudgePrompt(ctx));
+            if (ctx.Brain.CurrentRole == AmongUs.GameOptions.RoleTypes.Detective)
+                Add(AgentPrompts.GetDetectivePrompt(ctx));
             Add(GetImpostorInfo(ctx.Service));
             Add(GetPlayersInfo(ctx.Service));
             Add(GetMeetingInfo(ctx.Service));

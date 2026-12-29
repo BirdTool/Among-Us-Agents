@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Text;
+using AMG.Models.LLMAssistence.Crewmate;
 using AMG.Utilities;
 
 namespace AMG.AI.Services.ChatService.Llm.Agents
@@ -205,6 +206,28 @@ namespace AMG.AI.Services.ChatService.Llm.Agents
                 }
             }
 
+            return sb.ToString();
+        }
+
+        public static string GetDetectivePrompt(LlmCommandContext ctx)
+        {
+            if (ctx.Brain.CurrentRole != AmongUs.GameOptions.RoleTypes.Detective) return "You are not detective.";
+            var sb = new StringBuilder();
+            sb.AppendLine(
+                """
+                You are the Detective. You do not learn about deaths during the round: bodies only become known to you when a meeting starts.
+                In the round after a meeting, 10 seconds after the exile screen disappears you can investigate players near you. Investigating does not restart that 10 second wait.
+                Choose who to investigate with investigatePlayers and which deaths to ask about with investigateBodies in setBehaviour, both with priority. You can pick multiple bodies.
+                An investigation tells you exactly which room that player was in at the moment that victim died, not when the body was reported. A hallway answer names the rooms it borders.
+                Being in the same room as the death is strong evidence, not proof by itself. Being far away clears that player for that kill.
+                Do not announce you are the Detective all the time. Only reveal it if asked, or to escape an accusation, or when a note is strong proof.
+                """
+            );
+            if (ctx.Brain.Assistence is DetectiveAssistence detective)
+            {
+                string notes = detective.NotesText();
+                if (!string.IsNullOrWhiteSpace(notes)) sb.AppendLine(notes);
+            }
             return sb.ToString();
         }
     }
