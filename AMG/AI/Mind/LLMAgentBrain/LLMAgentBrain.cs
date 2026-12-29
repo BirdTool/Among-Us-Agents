@@ -41,13 +41,27 @@ namespace AMG.AI.Mind.LLMAgentBrain
         private bool _frozenForMeeting;
 
         private Func<bool> _overrideAction;
+        private float _overrideTimeLimit;
+        private float _overrideStartTime;
 
         void Update()
         {
             if (_overrideAction != null)
             {
-                if (_overrideAction())
+                try
                 {
+                    if (Time.time > _overrideTimeLimit)
+                    {
+                        _overrideAction = null;
+                    }
+                    else if (_overrideAction())
+                    {
+                        _overrideAction = null;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    LogManager.LogError($"[LLMAgentBrain] [Update] [OverrideAction]: Error trying to execute override action. Resetting override action: {ex.Message}\nStackTrace:{ex.StackTrace}");
                     _overrideAction = null;
                 }
                 return;
@@ -124,8 +138,10 @@ namespace AMG.AI.Mind.LLMAgentBrain
             Assistence?.Update();
         }
 
-        public void SetOverrideUpdate(Func<bool> action)
+        public void SetOverrideUpdate(float timeLimitSeconds, Func<bool> action)
         {
+            _overrideTimeLimit = Time.time + timeLimitSeconds;
+            _overrideStartTime = Time.time;
             _overrideAction = action;
         }
 

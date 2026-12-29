@@ -53,7 +53,7 @@ namespace AMG.Models.LLMAssistence
         public List<(byte playerId, float priority)> TrackPlayers { get => _trackPlayers; set => _trackPlayers = Stamp(TimedSetting.TrackPlayers, value); }
         private List<(byte playerId, float priority)> _protectPlayers = [];
         public List<(byte playerId, float priority)> ProtectPlayers { get => _protectPlayers; set => _protectPlayers = Stamp(TimedSetting.ProtectPlayers, value); }
-        public float VitalsCheckInterval { get; set; } = 30f;
+        public float VitalsCheckPriority { get; set; } = 0.3f;
         private byte? _shiftTarget = null;
         public byte? ShiftTarget { get => _shiftTarget; set => _shiftTarget = Stamp(TimedSetting.ShiftTarget, value); }
         public float ShiftFocus { get; set; } = 0.3f;
@@ -241,7 +241,7 @@ namespace AMG.Models.LLMAssistence
             ShiftFocus = Clamp01(ShiftFocus);
 
             KillWitnessTolerance = Math.Clamp(KillWitnessTolerance, 0, 3);
-            VitalsCheckInterval = Math.Clamp(VitalsCheckInterval, 10f, 120f);
+            VitalsCheckPriority = Math.Clamp(VitalsCheckPriority, 0f, 1f);
 
             ClampPriorities(FollowPlayers);
             ClampPriorities(ObservePlayers);

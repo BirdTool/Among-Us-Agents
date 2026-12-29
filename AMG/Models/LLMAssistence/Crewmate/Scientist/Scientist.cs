@@ -21,27 +21,81 @@ namespace AMG.Models.LLMAssistence.Crewmate
 
         public override void Update()
         {
-            var role = GetScientistRole();
-            var isVitalsOpened = IsVitalsOpen(role);
-            var isOverrideUpdateActived = Brain.HasOverrideUpdate();
-
-            if (isVitalsOpened && !isOverrideUpdateActived)
+            if (Utils.SecondsSinceShipStart is not float shipTime)
             {
-                var closeIn = Time.time + 1f;
+                _lastVitalsCheck = 0f;
+                _lastVitalsRollTime = -999f;
+                base.Update();
+                return;
+            }
 
-                Brain.SetOverrideUpdate(() =>
+            if (shipTime < _lastVitalsCheck) _lastVitalsCheck = 0f;
+
+            if (!Brain.IsDead)
+            {
+                var role = GetScientistRole();
+                if (role != null && !Brain.HasOverrideUpdate())
                 {
-                    if (Time.time >= closeIn)
+                    if (IsVitalsOpen(role))
                     {
-                        LastChecks.Add(CreateCheck());
-                        CloseVitals(role);
-                        return true;
+                        _lastVitalsCheck = shipTime;
+                        StartVitalsHoldOverride(role);
+                        return;
                     }
-                    return false;
-                });
+
+                    if (Time.time - _lastVitalsRollTime >= IntervalTime)
+                    {
+                        _lastVitalsRollTime = Time.time;
+                        float trigger = CalculateScientistCheckVitalsDecision(role, shipTime);
+
+                        if (trigger > 0f && (trigger >= 1f || RandomizerExtensions.GetSecureNextSingle() < trigger))
+                        {
+                            OpenVitals(role);
+                            _lastVitalsCheck = shipTime;
+
+                            if (IsVitalsOpen(role))
+                            {
+                                StartVitalsHoldOverride(role);
+                                return;
+                            }
+                        }
+                    }
+                }
             }
 
             base.Update();
+        }
+
+        private void StartVitalsHoldOverride(ScientistRole role)
+        {
+            var closeIn = Time.time + VITALS_CHECK_DURATION;
+
+            Brain.SetOverrideUpdate(VITALS_CHECK_DURATION + 1f, () =>
+            {
+                if (Brain.IsDead || Utils.IsMeeting || Utils.IsExiling || !Utils.SecondsSinceShipStart.HasValue)
+                {
+                    CloseVitals(role);
+                    return true;
+                }
+
+                if (!IsVitalsOpen(role))
+                {
+                    if (Utils.SecondsSinceShipStart is float closedAt)
+                        _lastVitalsCheck = closedAt;
+                    return true;
+                }
+
+                if (Time.time >= closeIn)
+                {
+                    LastChecks.Add(CreateCheck());
+                    CloseVitals(role);
+                    if (Utils.SecondsSinceShipStart is float checkedAt)
+                        _lastVitalsCheck = checkedAt;
+                    return true;
+                }
+
+                return false;
+            });
         }
 
         private ScientistChecks CreateCheck()

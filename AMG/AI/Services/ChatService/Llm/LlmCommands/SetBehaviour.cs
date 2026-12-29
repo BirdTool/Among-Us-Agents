@@ -160,7 +160,7 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
                 }
                 else if (role == RoleTypes.Scientist)
                 {
-                    sb.AppendLine($"- vitalsCheckInterval (float seconds, current={a.VitalsCheckInterval:0.##}): Seconds between checking vitals.");
+                    sb.AppendLine($"- vitalsCheckPriority (float 0..1, current={a.VitalsCheckPriority:0.##}): Priority for checking vitals.");
                 }
             }
 
@@ -361,12 +361,12 @@ namespace AMG.AI.Services.ChatService.Llm.LlmCommands
                     message = $"protectPlayers=[{FormatWeightedPlayerList(protectPlayers)}].";
                     return true;
 
-                case "vitalscheckinterval":
+                case "vitalscheckpriority":
                     if (isImpostor || role != RoleTypes.Scientist) return UnknownParameter(key, out message);
-                    if (!TryParseFloat(value, out var vitalsInterval) || vitalsInterval < 0f)
+                    if (!TryParseFloat(value, out var vitalsPriority))
                         return InvalidValue(key, value, out message);
-                    a.VitalsCheckInterval = vitalsInterval;
-                    message = $"vitalsCheckInterval={vitalsInterval:0.##}s.";
+                    a.VitalsCheckPriority = vitalsPriority;
+                    message = $"vitalsCheckPriority={vitalsPriority:0.##}.";
                     return true;
 
                 default:
